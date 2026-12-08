@@ -80,16 +80,25 @@ body.clean #copy{ display:none }
 #lights svg{ width:100%; height:100%; display:block; overflow:visible }
 #lights .bulb{ animation:twinkle 2.4s ease-in-out infinite }
 @keyframes twinkle{ 0%,100%{ opacity:1 } 50%{ opacity:.35 } }
-body.xmas #qrcard{ box-shadow:0 0 0 1px var(--line), 0 1.4vmin 4vmin rgba(200,16,46,.14); border-top:.7vmin solid var(--xred) }
-body.xmas #qrcard .brand{ color:var(--xgreen); font:900 3.4vmin/1.05 var(--ko); letter-spacing:-.04em }
-body.xmas #qrcard .en{ color:var(--xred); letter-spacing:.06em; text-transform:uppercase }
+body.tree #qrcard{ box-shadow:0 0 0 1px var(--line), 0 1.4vmin 4vmin rgba(200,16,46,.14); border-top:.7vmin solid var(--xred) }
+body.tree #qrcard .brand{ color:var(--xgreen); font:900 3.4vmin/1.05 var(--ko); letter-spacing:-.04em }
+body.tree #qrcard .en{ color:var(--xred); letter-spacing:.06em; text-transform:uppercase }
 #xbadge{ position:absolute; top:-2.8vmin; left:-1.8vmin; width:5.4vmin; height:5.4vmin; transform:rotate(-14deg); filter:drop-shadow(0 .4vmin .6vmin rgba(0,0,0,.15)) }
-body:not(.xmas) #xbadge, body:not(.xmas) #lights{ display:none }
-body.xmas #empty b{ color:var(--xgreen) }
-body.xmas #qrcard{ left:3vmin; transform:none }
-body.xmas #empty{ top:40%; background:rgba(255,255,255,.92); padding:2vmin 3.4vmin; border-radius:2vmin; box-shadow:0 1vmin 3vmin rgba(20,20,24,.12) }
-body.xmas #empty b em{ font-style:normal; color:var(--xred) }
-body.xmas #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,46,.28) 72% 94%, transparent 94%) }
+body:not(.tree) #xbadge, body:not(.tree) #lights{ display:none }
+body.winter #qrcard{ border-top:.7vmin solid #8FB3D9 }
+body.winter #qrcard .brand{ color:#2B4C7E }
+body.winter #qrcard .en{ color:#5C86B8; letter-spacing:.06em; text-transform:uppercase }
+body.winter #empty b{ color:#2B4C7E }
+#host .themes{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:6px }
+#host .themes button{ padding:12px 6px; border:0; border-radius:12px; cursor:pointer; background:#F3F1EC; font:700 14px var(--ko); color:var(--ink) }
+#host .themes button small{ display:block; font:500 11px var(--ko); color:var(--sub); margin-top:2px }
+#host .themes button.on{ background:var(--ink); color:#fff }
+#host .themes button.on small{ color:#C9CBD1 }
+body.tree #empty b{ color:var(--xgreen) }
+body.tree #qrcard{ left:3vmin; transform:none }
+body.tree #empty{ top:40%; background:rgba(255,255,255,.92); padding:2vmin 3.4vmin; border-radius:2vmin; box-shadow:0 1vmin 3vmin rgba(20,20,24,.12) }
+body.tree #empty b em{ font-style:normal; color:var(--xred) }
+body.tree #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,46,.28) 72% 94%, transparent 94%) }
 
 </style>
 </head>
@@ -131,6 +140,9 @@ body.xmas #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,4
       <p class="hsub">지금 방: <b id="hostRoom"></b></p>
       <div class="row"><button class="hb main" type="button" id="goAdmin">관리 대시보드<small>얼굴 지우기 · 모두 초기화 · 화면 설정</small></button></div>
       <div class="row"><button class="hb" type="button" id="goDraw">그림판 열어 보기<small>참여자 화면 미리 보기</small></button><button class="hb" type="button" id="copyDraw">그림판 주소 복사<small id="copyNote">QR 대신 링크로 보낼 때</small></button></div>
+      <div class="roomline">화면 모드 <span style="font-weight:500">(이 방의 큰 화면에 바로 적용돼요)</span>
+        <div class="themes" id="themeBtns"></div>
+      </div>
       <div class="roomline">다른 방으로 바꾸기 (영문·숫자, 예: class1)
         <form id="roomForm" class="row" style="margin-top:0"><input id="roomIn" maxlength="24" autocomplete="off" placeholder="방 이름"><button class="hb" type="submit" style="flex:0 0 auto;text-align:center">이동</button></form>
       </div>
@@ -149,15 +161,37 @@ const $ = (id) => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1, store = null;
 /* ---------- 크리스마스 테마: 배경 · 눈 · 전구 ---------- */
-const XMAS = new URLSearchParams(location.search).get('theme') !== 'plain';
-let snowOn = XMAS, flakes = [];
+/* 화면 모드 — 새 모드는 여기에 한 줄 추가하면 진행자 메뉴에 자동으로 나타나요 */
+const THEMES = {
+  tree:   { label: '크리스마스 트리', note: '얼굴이 오너먼트로', brand: '우리 얼굴 트리', en: 'Merry Christmas', snow: true, crystal: false, tree: true,
+            empty: '첫 번째 <em>크리스마스</em> 얼굴을 기다리고 있어요', title: '우리 얼굴 트리 · Merry Christmas' },
+  winter: { label: '눈꽃', note: '겨울 내내', brand: 'FACE WALL', en: 'Happy Winter', snow: true, crystal: true, tree: false,
+            empty: '첫 번째 얼굴을 기다리고 있어요', title: 'FACE WALL · Happy Winter' },
+  plain:  { label: '일반', note: '언제나', brand: 'FACE WALL', en: 'draw your face', snow: false, crystal: false, tree: false,
+            empty: '첫 번째 얼굴을 기다리고 있어요', title: 'FACE WALL · 큰 화면' },
+};
+const URL_THEME = THEMES[new URLSearchParams(location.search).get('theme')] ? new URLSearchParams(location.search).get('theme') : null;
+let THEME = null, XMAS = false, TREE = false, snowOn = false, flakes = [];
+function setTheme(name) {
+  name = THEMES[name] ? name : 'tree';
+  if (name === THEME) return;
+  THEME = name; const T = THEMES[name];
+  XMAS = T.snow; TREE = T.tree; snowOn = T.snow;
+  for (const k of Object.keys(THEMES)) document.body.classList.toggle(k, k === name);
+  document.body.classList.toggle('xmas', XMAS);
+  $('qrBrand').textContent = T.brand; $('qrEn').textContent = T.en; $('emptyB').innerHTML = T.empty; document.title = T.title;
+  for (const f of faces) f.scale = TREE ? 1 : f.scale0;
+  treeCap = 0; treeCv = null; renderTree(); makeFlakes(); drawLights();
+  requestAnimationFrame(() => { zones = reserved(); });
+  document.querySelectorAll('#themeBtns button').forEach((b) => b.classList.toggle('on', b.dataset.t === name));
+}
 function makeFlakes() {
   const n = Math.round(Math.min(220, W * H / 9000));
   flakes = Array.from({ length: n }, () => newFlake(true));
 }
 function newFlake(anywhere) {
   const z = Math.random();   // 0 = 멀리(작고 느림) ~ 1 = 가까이
-  return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, r: .8 + z * 2.6, vy: 12 + z * 38, sway: Math.random() * 6.28, sw: .4 + Math.random() * .9, a: .35 + z * .5 };
+  return { crystal: THEMES[THEME]?.crystal && Math.random() < .28, rot: Math.random() * 6.28, x: Math.random() * W, y: anywhere ? Math.random() * H : -10, r: .8 + z * 2.6, vy: 12 + z * 38, sway: Math.random() * 6.28, sw: .4 + Math.random() * .9, a: .35 + z * .5 };
 }
 let lastT = 0;
 function paintBackground(now) {
@@ -176,13 +210,19 @@ function paintBackground(now) {
   for (const f of flakes) {
     f.y += f.vy * dt; f.sway += dt * f.sw; f.x += Math.sin(f.sway) * 12 * dt;
     if (f.y > H + 6) Object.assign(f, newFlake(false));
-    ctx.globalAlpha = f.a; ctx.fillStyle = '#B9CCE0';
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = f.a; ctx.fillStyle = ctx.strokeStyle = '#B9CCE0';
+    if (f.crystal) {   // 눈꽃 결정 (여섯 갈래)
+      const L = f.r * 4.2; f.rot += dt * .3; ctx.lineWidth = Math.max(1, f.r * .45); ctx.lineCap = 'round';
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.beginPath();
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, ca = Math.cos(a), sa = Math.sin(a); ctx.moveTo(0, 0); ctx.lineTo(ca * L, sa * L);
+        const bx = ca * L * .55, by = sa * L * .55, b = L * .28; ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a + .7) * b, by + Math.sin(a + .7) * b); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a - .7) * b, by + Math.sin(a - .7) * b); }
+      ctx.stroke(); ctx.restore();
+    } else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); }
   }
   ctx.globalAlpha = 1;
 }
 function drawLights() {
-  const el = $('lights'); if (!XMAS) return;
+  const el = $('lights');
   const n = Math.max(10, Math.round(innerWidth / 70)), cols = ['#C8102E', '#E8B54A', '#146B3A', '#3D6CF2', '#C8102E', '#E8B54A'];
   const hpx = el.getBoundingClientRect().height || 50, VW = innerWidth / hpx * 60, k = VW / 1000;
   let wire = 'M0,8', bulbs = '';
@@ -193,10 +233,6 @@ function drawLights() {
     bulbs += `<g transform="translate(${mx},21)"><rect x="-3" y="-2" width="6" height="5" rx="1" fill="#3a3a3a"/><ellipse class="bulb" style="animation-delay:-${d}s" cx="0" cy="11" rx="5.5" ry="9" fill="${c}"/><ellipse cx="-1.8" cy="7" rx="1.6" ry="3" fill="#fff" opacity=".55"/></g>`;
   }
   el.innerHTML = `<svg viewBox="0 0 ${VW} 60"><path d="${wire}" fill="none" stroke="#2f4a35" stroke-width="2"/>${bulbs}</svg>`;
-}
-if (XMAS) {
-  document.body.classList.add('xmas');
-  document.title = '우리 얼굴 트리 · Merry Christmas';
 }
 function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; zones = reserved(); makeFlakes(); drawLights(); treeCap = 0; renderTree(); }
 addEventListener('resize', resize);
@@ -217,11 +253,12 @@ function makeFace(id, v, arriving) {
     drawFace(c.getContext('2d'), strokes, { size: RES * .92, x: RES * .04, y: RES * .04, box, wobble: 6, seed: h + i * 7919 });
     frames.push(c);
   }
+  const scale0 = .9 + R() * .2;
   // 등장할 때: 색칠 먼저, 선(검정·남색)은 나중에
   const order = [...strokes.filter((k) => !isLine(k.c)), ...strokes.filter((k) => isLine(k.c))];
   return {
-    id, name: (v.name || '').slice(0, 8), msg: (v.msg || '').slice(0, 12), strokes, order, box, frames,
-    phase: R() * 10, speed: .7 + R() * .6, rot: (R() - .5) * .3, scale: TREE ? 1 : .9 + R() * .2, oc: h % 7, osz: .88 + R() * .2, tilt: (R() - .5) * .16, oseed: h,
+    scale0, id, name: (v.name || '').slice(0, 8), msg: (v.msg || '').slice(0, 12), strokes, order, box, frames,
+    phase: R() * 10, speed: .7 + R() * .6, rot: (R() - .5) * .3, scale: TREE ? 1 : scale0, oc: h % 7, osz: .88 + R() * .2, tilt: (R() - .5) * .16, oseed: h,
     x: W * (.1 + R() * .8), y: H * (.1 + R() * .8), s: 0, arriving, lean: 0, bw: 0, bh: 0,
   };
 }
@@ -241,7 +278,6 @@ function reserved() {
 /* =========================================================
    우리 얼굴 트리 — 겨울 테마에서는 큰 트리를 그리고, 얼굴을 동그란 오너먼트로 매달아요
    ========================================================= */
-const TREE = XMAS;
 const RIMS = ['#C8102E', '#E8B54A', '#C3CAD4', '#2F5BD3', '#C8102E', '#E8B54A'];
 const CAPS = [12, 20, 30, 45, 60, 80, 110, 150, 200];
 let treeCv = null, treeCap = 0, treeSlots = [], treeS = 0;
@@ -594,6 +630,7 @@ function counts() { $('empty').hidden = faces.length > 0; $('countN').textConten
 /* ---------- 문구 · QR ---------- */
 function applySettings(s) {
   settings = s;
+  if (!URL_THEME && s.theme) setTheme(s.theme);
   $('tEyebrow').textContent = s.eyebrow; $('t1').textContent = s.title1; $('t2').textContent = s.title2; $('tSub').textContent = s.sub;
   document.body.classList.toggle('notitle', !s.showTitle);
   $('qrcard').classList.toggle('closed', s.open === false);
@@ -629,6 +666,7 @@ addEventListener('keydown', (e) => {
   else if (k === '-') bump(-1);
   else if (k === '=' || k === '+') bump(1);
   else if (k === 's') snowOn = XMAS && !snowOn;
+  else if (k === '1' || k === '2' || k === '3') setTheme(Object.keys(THEMES)[+k - 1]);
   else if (k === 'm') { sound = !sound; $('snd').textContent = sound ? '켜짐' : '꺼짐'; }
 });
 
@@ -641,6 +679,11 @@ function openHost() {
   if (!ok) setTimeout(() => $('hostPw').focus(), 50);
 }
 $('hostBtn').onclick = openHost;
+for (const [k, T] of Object.entries(THEMES)) {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.t = k; b.innerHTML = `${T.label}<small>${T.note}</small>`;
+  b.onclick = () => { setTheme(k); if (store) store.setSettings({ theme: k }).catch(() => {}); };
+  $('themeBtns').appendChild(b);
+}
 $('hostClose').onclick = () => { $('host').hidden = true; };
 $('host').addEventListener('click', (e) => { if (e.target === $('host')) $('host').hidden = true; });
 $('hostForm').addEventListener('submit', (e) => {
@@ -663,8 +706,7 @@ $('roomForm').addEventListener('submit', (e) => {
 });
 
 /* ---------- 시작 ---------- */
-if (XMAS) { $('qrBrand').textContent = '우리 얼굴 트리'; $('qrEn').textContent = 'Merry Christmas'; $('emptyB').innerHTML = '첫 번째 <em>크리스마스</em> 얼굴을 기다리고 있어요'; }
-resize(); renderQr(); requestAnimationFrame(frame);
+resize(); setTheme(URL_THEME || 'tree'); renderQr(); requestAnimationFrame(frame);
 const qp = new URLSearchParams(location.search);
 if (qp.get('demo')) { const n = Math.min(150, +qp.get('demo') || 30); for (let i = 0; i < n; i++) addFace('demoI' + i, { s: demoFace(1000 + i * 31), name: DEMO_NAMES[i % 16], msg: i % 4 === 0 ? DEMO_MSGS[i % 10] : '', at: i }, false); }
 try {
