@@ -852,63 +852,165 @@ const sfx = {
 };
 function pop() {}   // 예전 이름 (호환용)
 
-/* ---------- 배경음악: 오르골로 연주하는 캐럴 (옛날 곡이라 누구나 써도 되는 곡 + 직접 만든 곡) ---------- */
+/* ---------- 배경음악: 캐럴 합주 (멜로디 종+플루트, 화음 현악, 베이스, 썰매 방울, 잔향) · 옛날 곡이라 누구나 써도 되는 곡 + 직접 만든 곡 ---------- */
 // 음표: [MIDI 번호(0 = 쉼표), 박자]
 const SONGS = {
   jingle: { bpm: 132, n: [[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],
     [77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],[76,1],[74,1],[74,1],[76,1],[74,2],[79,2],
     [76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],
     [77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],[79,1],[79,1],[77,1],[74,1],[72,4]],
-    bass: [48,48,48,48,53,48,50,55,48,48,48,48,53,48,55,48], bar: 4 },
+    ch: ['C','C','C','C','F','C','D7','G7','C','C','C','C','F','C','G7','C'], bar: 4, style: 'jolly' },
   wish: { bpm: 112, n: [[67,1],[72,1],[72,.5],[74,.5],[72,.5],[71,.5],[69,1],[65,1],[69,1],[74,1],[74,.5],[76,.5],[74,.5],[72,.5],[71,1],[67,1],[67,1],
     [76,1],[76,.5],[77,.5],[76,.5],[74,.5],[72,1],[69,1],[67,.5],[67,.5],[69,1],[74,1],[71,1],[72,3]],
-    bass: [0,48,53,50,55,48,53,55,48], bar: 3, pick: 1 },
+    ch: ['C','F','D7','G','E7','Am','G7','C'], bar: 3, pick: 1, style: 'jolly' },
   silent: { bpm: 150, n: [[79,3],[81,1],[79,2],[76,6],[79,3],[81,1],[79,2],[76,6],[86,4],[86,2],[83,6],[84,4],[84,2],[79,6],
     [81,4],[81,2],[84,3],[83,1],[81,2],[79,3],[81,1],[79,2],[76,6],[81,4],[81,2],[84,3],[83,1],[81,2],[79,3],[81,1],[79,2],[76,6],
     [86,4],[86,2],[89,3],[86,1],[83,2],[84,6],[88,6],[84,3],[79,1],[76,2],[79,3],[77,1],[74,2],[72,12]],
-    bass: [48,48,48,48,55,55,48,48,53,53,48,48,53,53,48,48,55,55,48,48,48,55,48,48], bar: 6 },
+    ch: ['C','C','C','C','G7','G7','C','C','F','F','C','C','F','F','C','C','G7','G7','C','C','C','G7','C','C'], bar: 6, style: 'calm', sub: 3 },
   snowwaltz: { bpm: 108, n: [[76,1],[79,1],[84,1],[83,2],[79,1],[81,1],[77,1],[74,1],[76,3],[72,1],[76,1],[79,1],[81,2],[79,1],[77,1],[76,1],[74,1],[72,3],
     [76,1],[79,1],[84,1],[86,2],[84,1],[83,1],[81,1],[79,1],[81,3],[77,1],[76,1],[74,1],[79,2],[71,1],[72,3],[0,3]],
-    bass: [48,53,48,48,53,48,50,48,48,53,48,53,53,55,48,48], bar: 3 },
+    ch: ['C','Em','Dm','C','C','F','G','C','C','G','Em','F','Dm','G','C','C'], bar: 3, style: 'calm', sub: 1 },
   sunny: { bpm: 120, n: [[72,1],[76,1],[79,1],[76,1],[77,1],[81,1],[79,2],[76,1],[79,1],[84,1],[81,1],[79,3],[0,1],
     [77,1],[76,1],[74,1],[76,1],[79,1],[76,1],[72,2],[74,1],[76,1],[74,1],[71,1],[72,3],[0,1]],
-    bass: [48,53,48,53,53,48,55,48], bar: 4 },
+    ch: ['C','F','Am','C','Dm','C','G','C'], bar: 4, style: 'jolly' },
 };
-const PLAYLIST = { tree: ['jingle', 'wish', 'jingle', 'silent'], night: ['silent', 'jingle', 'silent', 'wish'], winter: ['snowwaltz', 'silent', 'snowwaltz'], plain: ['sunny', 'snowwaltz', 'sunny'] };
+const PLAYLIST = { tree: ['jingle', 'wish', 'jingle', 'silent'], night: ['jingle', 'silent', 'wish', 'silent'], winter: ['snowwaltz', 'silent', 'snowwaltz'], plain: ['sunny', 'snowwaltz', 'sunny'] };
 let music = (() => { try { return localStorage.getItem('fw-music') !== 'off'; } catch (e) { return true; } })();
 let musGain = null, musBus = null, mus = null, musTimer = 0;
-const MUS_VOL = .55;
+const MUS_VOL = .7;
+// 화음 이름 → 음 (C 기준 반음)
+const CHORD = { C: [0, [0, 4, 7]], F: [5, [0, 4, 7]], G: [7, [0, 4, 7]], G7: [7, [0, 4, 7, 10]], D7: [2, [0, 4, 7, 10]], E7: [4, [0, 4, 7, 10]], Am: [9, [0, 3, 7]], Em: [4, [0, 3, 7]], Dm: [2, [0, 3, 7]] };
+let musDry = null;
+function makeIR(a, sec) {   // 홀에서 울리는 듯한 잔향 (직접 만든 소리)
+  const len = Math.floor(a.sampleRate * sec), ir = a.createBuffer(2, len, a.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  return ir;
+}
 function musicBus(a) {
   if (musBus) return musBus;
   musGain = a.createGain(); musGain.gain.value = 0;
-  // 살짝 울리는 메아리 → 오르골이 방 안에서 울리는 느낌
-  const dl = a.createDelay(), fb = a.createGain(), wet = a.createGain(); dl.delayTime.value = .32; fb.gain.value = .28; wet.gain.value = .3;
-  musBus = a.createGain(); musBus.connect(musGain); musBus.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(musGain);
-  musGain.connect(master); return musBus;
+  const warm = a.createBiquadFilter(); warm.type = 'highshelf'; warm.frequency.value = 7000; warm.gain.value = -4;
+  const rev = a.createConvolver(); rev.buffer = makeIR(a, 3.2); const wet = a.createGain(); wet.gain.value = .42;
+  musBus = a.createGain(); musBus.connect(warm); warm.connect(musGain); warm.connect(rev); rev.connect(wet).connect(musGain);
+  musGain.connect(master); musDry = musBus; return musBus;
 }
-function boxNote(a, midi, at, vol, dur) {   // 오르골 한 음
+function env(a, g, at, atk, peak, hold, rel) { g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(peak, at + atk); g.gain.setValueAtTime(peak, at + atk + hold); g.gain.exponentialRampToValueAtTime(.0001, at + atk + hold + rel); return at + atk + hold + rel; }
+// 1) 멜로디: 맑은 종(첼레스타) + 부드러운 플루트 소리를 겹침
+function celesta(a, midi, at, vol, dur) {
   const f = NOTE(midi), bus = musicBus(a);
-  for (const [m, v, d] of [[1, 1, 1], [2, .35, .55], [3.01, .12, .35], [5.9, .05, .15]]) {
+  for (const [m, v, d] of [[1, 1, 1], [2, .3, .5], [3.98, .08, .25]]) {
     const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f * m;
-    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(vol * v, at + .006); g.gain.exponentialRampToValueAtTime(.0001, at + dur * d);
+    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(vol * v, at + .005); g.gain.exponentialRampToValueAtTime(.0001, at + dur * d);
     o.connect(g).connect(bus); o.start(at); o.stop(at + dur * d + .05);
   }
 }
+function flute(a, midi, at, vol, len) {
+  const bus = musicBus(a), o = a.createOscillator(), lp = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  o.type = 'triangle'; o.frequency.value = NOTE(midi - 12);
+  lfo.frequency.value = 5.2; lg.gain.value = NOTE(midi - 12) * .006; lfo.connect(lg).connect(o.frequency);
+  lp.type = 'lowpass'; lp.frequency.value = 2400;
+  const end = env(a, g, at, .06, vol, Math.max(.05, len - .18), .35);
+  o.connect(lp).connect(g).connect(bus); o.start(at); lfo.start(at); o.stop(end + .05); lfo.stop(end + .05);
+}
+// 2) 따뜻한 화음 패드 (현악기 느낌)
+function pad(a, chord, at, len, vol) {
+  const [root, iv] = CHORD[chord] || CHORD.C, bus = musicBus(a);
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = .5; lp.connect(bus);
+  for (const i of iv) {
+    const midi = 60 + ((root + i) % 12) - (root + i >= 12 ? 0 : 0);
+    for (const det of [-9, 0, 9]) {
+      const o = a.createOscillator(), g = a.createGain(); o.type = 'sawtooth'; o.frequency.value = NOTE(midi > 67 ? midi - 12 : midi); o.detune.value = det;
+      const end = env(a, g, at, .35, vol, Math.max(.1, len - .3), .9);
+      o.connect(g).connect(lp); o.start(at); o.stop(end + .05);
+    }
+  }
+}
+// 3) 베이스 (낮고 둥근 소리)
+function bassNote(a, chord, at, len, vol, fifth) {
+  const [root] = CHORD[chord] || CHORD.C, bus = musicBus(a), midi = 36 + root + (fifth ? 7 : 0) + (root > 7 ? -12 : 0) + 12;
+  for (const [type, m, v] of [['sine', 1, 1], ['triangle', 2, .25]]) {
+    const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = NOTE(midi) * m;
+    const end = env(a, g, at, .012, vol * v, .05, Math.min(1.4, len));
+    o.connect(g).connect(bus); o.start(at); o.stop(end + .05);
+  }
+}
+// 4) 하프 아르페지오 (조용한 곡)
+function harp(a, midi, at, vol) {
+  const bus = musicBus(a), f = NOTE(midi);
+  for (const [m, v, d] of [[1, 1, 1.6], [2, .35, .7], [3, .12, .4]]) {
+    const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f * m;
+    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(vol * v, at + .004); g.gain.exponentialRampToValueAtTime(.0001, at + d);
+    o.connect(g).connect(bus); o.start(at); o.stop(at + d + .05);
+  }
+}
+// 5) 썰매 방울 리듬 · 부드러운 북
+let musNoise = null;
+function sleigh(a, at, vol) {
+  const bus = musicBus(a);
+  if (!musNoise) { musNoise = a.createBuffer(1, a.sampleRate * .4, a.sampleRate); const d = musNoise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  for (let k = 0; k < 4; k++) {
+    const t = at + k * .012 + Math.random() * .006, src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = musNoise; bp.type = 'bandpass'; bp.frequency.value = 7000 + Math.random() * 3500; bp.Q.value = 5;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol * (1 - k * .2), t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + .11);
+    src.connect(bp).connect(g).connect(bus); src.start(t, Math.random() * .3); src.stop(t + .13);
+  }
+}
+function kick(a, at, vol) {
+  const o = a.createOscillator(), g = a.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(110, at); o.frequency.exponentialRampToValueAtTime(42, at + .14);
+  g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + .005); g.gain.exponentialRampToValueAtTime(.0001, at + .3);
+  o.connect(g).connect(musicBus(a)); o.start(at); o.stop(at + .32);
+}
+// 곡 하나를 악보(시간순 이벤트)로 펼치기
+function arrange(song) {
+  const ev = [], spb = 60 / song.bpm, pick = song.pick || 0;
+  let beat = 0;
+  for (const [m, b] of song.n) { if (m) ev.push({ t: beat * spb, k: 'mel', m, len: b * spb }); beat += b; }
+  const total = beat, bars = Math.ceil((total - pick) / song.bar);
+  for (let i = 0; i < bars; i++) {
+    const ch = song.ch[i % song.ch.length], t0 = (pick + i * song.bar) * spb, barLen = song.bar * spb;
+    ev.push({ t: t0, k: 'pad', ch, len: barLen });
+    if (song.style === 'jolly') {
+      const half = song.bar === 4 ? 2 : song.bar;
+      ev.push({ t: t0, k: 'bass', ch, len: half * spb });
+      if (song.bar === 4) ev.push({ t: t0 + 2 * spb, k: 'bass', ch, len: 2 * spb, fifth: true });
+      for (let j = 0; j < song.bar; j++) {
+        ev.push({ t: t0 + j * spb, k: 'bell', v: j === 0 ? 1 : .65 });
+        ev.push({ t: t0 + (j + .5) * spb, k: 'bell', v: .4 });
+        if (song.bar === 4 ? j % 2 === 0 : j === 0) ev.push({ t: t0 + j * spb, k: 'kick' });
+      }
+    } else {
+      ev.push({ t: t0, k: 'bass', ch, len: barLen });
+      const [root, iv] = CHORD[ch] || CHORD.C, notes = [...iv.slice(0, 3).map((x) => 60 + root + x), 72 + root];
+      const steps = song.bar === 6 ? 6 : 3;
+      for (let j = 0; j < steps; j++) ev.push({ t: t0 + j * (barLen / steps), k: 'harp', m: notes[[0, 1, 2, 3, 2, 1][j % 6]] - (root > 5 ? 12 : 0) });
+    }
+  }
+  ev.sort((x, y) => x.t - y.t);
+  return { ev, dur: total * spb };
+}
+function playEvent(a, e, at, song) {
+  const calm = song.style === 'calm';
+  if (e.k === 'mel') { celesta(a, e.m, at, calm ? .13 : .12, Math.min(2.4, .9 + e.len)); flute(a, e.m + 12, at, calm ? .05 : .04, e.len); }
+  else if (e.k === 'pad') pad(a, e.ch, at, e.len, calm ? .011 : .009);
+  else if (e.k === 'bass') bassNote(a, e.ch, at, e.len, calm ? .16 : .2, e.fifth);
+  else if (e.k === 'harp') harp(a, e.m, at, .05);
+  else if (e.k === 'bell') sleigh(a, at, .05 * e.v);
+  else if (e.k === 'kick') kick(a, at, .22);
+}
 function musicTick() {
   const a = audio(); if (!a || !music) return;
-  if (!mus || mus.theme !== THEME) {   // 모드가 바뀌면 그 모드의 곡으로
-    mus = { theme: THEME, list: PLAYLIST[THEME] || PLAYLIST.plain, si: 0, ni: 0, t: a.currentTime + .3, beat: 0 };
-  }
-  while (mus.t < a.currentTime + .6) {
-    const song = SONGS[mus.list[mus.si % mus.list.length]], spb = 60 / song.bpm;
-    if (mus.ni >= song.n.length) { mus.si++; mus.ni = 0; mus.beat = 0; mus.t += spb * 3; continue; }   // 곡 사이 잠깐 쉼
-    const [m, b] = song.n[mus.ni++], beatPos = mus.beat - (song.pick || 0);
-    if (m) boxNote(a, m, mus.t, .2, Math.min(2.4, .9 + b * spb));
-    // 마디 첫 박에 낮은 음 하나 (반주)
-    if (song.bass && beatPos >= 0 && Math.abs(beatPos / song.bar - Math.round(beatPos / song.bar)) < .001) {
-      const bn = song.bass[Math.round(beatPos / song.bar) % song.bass.length]; if (bn) boxNote(a, bn, mus.t, .14, 2.2);
-    }
-    mus.t += b * spb; mus.beat += b;
+  if (!musBus) { musicBus(a); musicLevel(MUS_VOL, 1.5); updateMusicUi(); }   // 소리가 막 허용된 순간: 음악을 서서히 키움
+  if (!mus || mus.theme !== THEME) mus = { theme: THEME, list: PLAYLIST[THEME] || PLAYLIST.plain, si: 0, start: a.currentTime + .3, i: 0, arr: null };
+  for (let guard = 0; guard < 200; guard++) {
+    const song = SONGS[mus.list[mus.si % mus.list.length]];
+    if (!mus.arr) mus.arr = arrange(song);
+    const e = mus.arr.ev[mus.i];
+    if (!e) { mus.start += mus.arr.dur + 60 / song.bpm * 3; mus.si++; mus.i = 0; mus.arr = null; continue; }   // 곡 사이 잠깐 쉼
+    const at = mus.start + e.t;
+    if (at > a.currentTime + .7) break;
+    if (at >= a.currentTime - .05) playEvent(a, e, at, song);
+    mus.i++;
   }
 }
 function musicLevel(v, sec = .8) { if (!musGain || !ac) return; const n = ac.currentTime; musGain.gain.cancelScheduledValues(n); musGain.gain.setValueAtTime(musGain.gain.value, n); musGain.gain.linearRampToValueAtTime(v, n + sec); }
