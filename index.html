@@ -40,7 +40,11 @@ body.tree #qrcard img{ width:calc(18vmin * var(--qs)); height:calc(18vmin * var(
 #qrEdit{ position:absolute; top:-6.2vmin; left:50%; transform:translateX(-50%); display:flex; gap:.6vmin; background:#2F5BD3; padding:.6vmin; border-radius:1.4vmin; box-shadow:0 1vmin 3vmin rgba(0,0,0,.2); white-space:nowrap }
 #qrEdit button{ border:0; border-radius:1vmin; background:#fff; color:#141418; font:800 2vmin/1 var(--ko); padding:1vmin 1.6vmin; cursor:pointer }
 #qrEdit button.done{ background:#141418; color:#fff }
-#qrcard:not(.editing) #qrEdit{ display:none }
+#qrEdit{ opacity:0; pointer-events:none; transition:opacity .15s }
+#qrcard:hover #qrEdit, #qrcard.dragging #qrEdit{ opacity:1; pointer-events:auto }
+#qrcard{ cursor:grab; touch-action:none; user-select:none }
+#qrcard.dragging{ cursor:grabbing; outline:.4vmin dashed #2F5BD3; outline-offset:.8vmin }
+#qrEdit::after{ content:''; position:absolute; left:0; right:0; top:100%; height:3vmin }
 body.tree #hostBtn{ position:absolute; right:1.2vmin; bottom:1.2vmin }
 body.tree #qrcard .txt{ padding-right:4.8vmin }
 /* QR 크게 보기 (QR을 누르면 열리고, 아무 데나 누르거나 Esc로 닫혀요) */
@@ -143,7 +147,7 @@ body.tree #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,4
     <span class="how" id="qrHow">QR 찍고 내 얼굴 그리기</span>
     <span id="count">지금까지 <b id="countN">0</b>명</span>
   </div>
-  <div id="qrEdit"><button type="button" id="qrMinus" title="작게">− 작게</button><button type="button" id="qrPlus" title="크게">＋ 크게</button><button type="button" id="qrReset" title="원래 자리">처음대로</button><button type="button" class="done" id="qrDone">완료</button></div>
+  <div id="qrEdit"><button type="button" id="qrMinus" title="작게">− 작게</button><button type="button" id="qrPlus" title="크게">＋ 크게</button><button type="button" id="qrReset" title="원래 자리">처음대로</button></div>
   <button id="hostBtn" type="button" title="진행자 메뉴" aria-label="진행자 메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></button>
 </aside>
 
@@ -161,7 +165,6 @@ body.tree #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,4
       <p class="hsub">지금 방: <b id="hostRoom"></b></p>
       <div class="row"><button class="hb main" type="button" id="goAdmin">관리 대시보드<small>얼굴 지우기 · 모두 초기화 · 화면 설정</small></button></div>
       <div class="row"><button class="hb" type="button" id="goDraw">그림판 열어 보기<small>참여자 화면 미리 보기</small></button><button class="hb" type="button" id="copyDraw">그림판 주소 복사<small id="copyNote">QR 대신 링크로 보낼 때</small></button></div>
-      <div class="row"><button class="hb" type="button" id="qrMove">QR 카드 옮기기 · 크기 바꾸기<small>끌어서 원하는 자리에 두고, ＋/− 로 크기 조절</small></button></div>
       <div class="roomline">선물 추첨 <span style="font-weight:500">(얼굴을 그린 사람 중에서 뽑아요)</span>
         <div class="row" style="margin-top:6px;align-items:center">
           <button class="hb" type="button" id="lotMinus" style="flex:0 0 46px;text-align:center">−</button>
@@ -714,7 +717,7 @@ function counts() { $('empty').hidden = faces.length > 0; $('countN').textConten
 function applySettings(s) {
   settings = s;
   if (!URL_THEME && s.theme) setTheme(s.theme);
-  if (!$('qrcard').classList.contains('editing')) { qrPos = s.qr || null; requestAnimationFrame(applyQrPos); }
+  if (!$('qrcard').classList.contains('dragging')) { qrPos = s.qr || null; requestAnimationFrame(applyQrPos); }
   $('tEyebrow').textContent = s.eyebrow; $('t1').textContent = s.title1; $('t2').textContent = s.title2; $('tSub').textContent = s.sub;
   document.body.classList.toggle('notitle', !s.showTitle);
   $('qrcard').classList.toggle('closed', s.open === false);
@@ -887,32 +890,38 @@ function applyQrPos() {
     el.classList.add('placed');
     const r = el.getBoundingClientRect();
     el.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, p.x * innerWidth)) + 'px';
-    el.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, p.y * innerHeight)) + 'px';
+    el.style.top = Math.max(innerHeight * .075, Math.min(innerHeight - r.height - 4, p.y * innerHeight)) + 'px';
   } else { el.classList.remove('placed'); el.style.left = ''; el.style.top = ''; }
   requestAnimationFrame(() => { zones = reserved(); });
 }
 function saveQrPos() { if (store) store.setSettings({ qr: qrPos }).catch(() => {}); }
-$('qrMove').onclick = () => { $('host').hidden = true; $('qrcard').classList.add('editing'); };
-$('qrDone').onclick = (e) => { e.stopPropagation(); $('qrcard').classList.remove('editing'); saveQrPos(); };
-const bumpQr = (d) => { qrPos = { ...(qrPos || {}), s: Math.max(.6, Math.min(3, +((qrPos && qrPos.s) || 1) + d)) }; applyQrPos(); };
+const bumpQr = (d) => { qrPos = { ...(qrPos || {}), s: Math.max(.6, Math.min(3, +((qrPos && qrPos.s) || 1) + d)) }; applyQrPos(); saveQrPos(); };
 $('qrPlus').onclick = (e) => { e.stopPropagation(); bumpQr(.15); };
 $('qrMinus').onclick = (e) => { e.stopPropagation(); bumpQr(-.15); };
-$('qrReset').onclick = (e) => { e.stopPropagation(); qrPos = null; applyQrPos(); };
+$('qrReset').onclick = (e) => { e.stopPropagation(); qrPos = null; applyQrPos(); saveQrPos(); };
 {
+  // 카드를 끌면 옮겨지고, 그냥 누르면(움직이지 않으면) QR이 크게 열려요
   let drag = null;
   $('qrcard').addEventListener('pointerdown', (e) => {
-    if (!$('qrcard').classList.contains('editing') || e.target.closest('#qrEdit')) return;
-    e.preventDefault(); e.stopPropagation();
+    if (e.target.closest('#qrEdit') || e.target.closest('#hostBtn')) return;
     const r = $('qrcard').getBoundingClientRect();
-    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; $('qrcard').setPointerCapture(e.pointerId);
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, moved: false, onQr: e.target.id === 'qr' };
+    $('qrcard').setPointerCapture(e.pointerId); e.preventDefault();
   });
   $('qrcard').addEventListener('pointermove', (e) => {
     if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+    drag.moved = true; $('qrcard').classList.add('dragging');
     qrPos = { ...(qrPos || {}), x: (e.clientX - drag.dx) / innerWidth, y: (e.clientY - drag.dy) / innerHeight }; applyQrPos();
   });
-  const end = () => { drag = null; };
+  const end = (e) => {
+    if (!drag) return;
+    const d = drag; drag = null; $('qrcard').classList.remove('dragging');
+    if (d.moved) saveQrPos(); else if (d.onQr && e.type === 'pointerup') toggleBig(true);
+  };
   $('qrcard').addEventListener('pointerup', end); $('qrcard').addEventListener('pointercancel', end);
 }
+
 const askReset = (on) => { $('resetRow').hidden = on; $('resetAsk').hidden = !on; };
 $('resetBtn').onclick = () => { if (isHost()) { askReset(true); $('resetNote').textContent = ''; } };
 $('resetNo').onclick = () => askReset(false);
@@ -927,7 +936,7 @@ $('resetYes').onclick = async () => {
   askReset(false);
 };
 const toggleBig = (on) => { $('bigqr').hidden = !on; };
-$('qr').addEventListener('click', () => { if (!$('qrcard').classList.contains('editing')) toggleBig(true); });
+
 $('bigqr').addEventListener('click', () => toggleBig(false));
 for (const [k, T] of Object.entries(THEMES)) {
   const b = document.createElement('button'); b.type = 'button'; b.dataset.t = k; b.innerHTML = `${T.label}<small>${T.note}</small>`;
