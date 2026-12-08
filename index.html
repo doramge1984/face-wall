@@ -60,7 +60,7 @@ body.clean #copy{ display:none }
 #lights .bulb{ animation:twinkle 2.4s ease-in-out infinite }
 @keyframes twinkle{ 0%,100%{ opacity:1 } 50%{ opacity:.35 } }
 body.xmas #qrcard{ box-shadow:0 0 0 1px var(--line), 0 1.4vmin 4vmin rgba(200,16,46,.14); border-top:.7vmin solid var(--xred) }
-body.xmas #qrcard .brand{ color:var(--xgreen) }
+body.xmas #qrcard .brand{ color:var(--xgreen); font:900 3.4vmin/1.05 var(--ko); letter-spacing:-.04em }
 body.xmas #qrcard .en{ color:var(--xred); letter-spacing:.06em; text-transform:uppercase }
 #xbadge{ position:absolute; top:-2.6vmin; right:-1.6vmin; width:5.4vmin; height:5.4vmin; transform:rotate(14deg); filter:drop-shadow(0 .4vmin .6vmin rgba(0,0,0,.15)) }
 body:not(.xmas) #xbadge, body:not(.xmas) #lights{ display:none }
@@ -86,7 +86,7 @@ body.xmas #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,4
   <svg id="xbadge" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 L50 34 H40 L54 56 H10 L24 34 H14 Z" fill="#146B3A"/><rect x="28" y="56" width="8" height="6" rx="1" fill="#8B5A2B"/><path d="M32 0l2.4 5 5.4.6-4 3.7 1.1 5.3L32 12l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z" fill="#E8B54A"/><circle cx="26" cy="30" r="2.4" fill="#C8102E"/><circle cx="38" cy="42" r="2.4" fill="#E8B54A"/><circle cx="24" cy="48" r="2.4" fill="#fff"/><circle cx="42" cy="26" r="2" fill="#fff"/></svg>
   <img id="qr" alt="참여 QR 코드">
   <div class="txt">
-    <span class="brand">FACE WALL</span>
+    <span class="brand" id="qrBrand">FACE WALL</span>
     <span class="en" id="qrEn">draw your face</span>
     <span class="how" id="qrHow">QR 찍고 내 얼굴 그리기</span>
     <span id="count">지금까지 <b id="countN">0</b>명</span>
@@ -150,7 +150,7 @@ function drawLights() {
 }
 if (XMAS) {
   document.body.classList.add('xmas');
-  document.title = 'FACE WALL · Merry Christmas';
+  document.title = '우리 얼굴 트리 · Merry Christmas';
 }
 function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; zones = reserved(); makeFlakes(); drawLights(); }
 addEventListener('resize', resize);
@@ -438,7 +438,7 @@ addEventListener('keydown', (e) => {
 });
 
 /* ---------- 시작 ---------- */
-if (XMAS) { $('qrEn').textContent = 'Merry Christmas'; $('emptyB').innerHTML = '첫 번째 <em>크리스마스</em> 얼굴을 기다리고 있어요'; }
+if (XMAS) { $('qrBrand').textContent = '우리 얼굴 트리'; $('qrEn').textContent = 'Merry Christmas'; $('emptyB').innerHTML = '첫 번째 <em>크리스마스</em> 얼굴을 기다리고 있어요'; }
 resize(); renderQr(); requestAnimationFrame(frame);
 const qp = new URLSearchParams(location.search);
 if (qp.get('demo')) { const n = Math.min(150, +qp.get('demo') || 30); for (let i = 0; i < n; i++) addFace('demoI' + i, { s: demoFace(1000 + i * 31), name: DEMO_NAMES[i % 16], msg: i % 4 === 0 ? DEMO_MSGS[i % 10] : '', at: i }, false); }
