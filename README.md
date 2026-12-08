@@ -17,3 +17,7 @@
 - 반마다 다른 벽: 주소 끝에 `?room=반이름` (영문·숫자)
 - 큰 화면 키보드: F 전체화면 · Q QR 숨기기 · T 제목 · D 예시 얼굴 · -/= 얼굴 크기 · M 배경음악 켜기·끄기 · N 효과음 켜기·끄기 · 1~4 화면 모드
 - Firebase 설정 전에는 자동으로 연습 모드(한 브라우저 안에서만 동작)예요.
+
+## 사진 출처
+- `assets/night-tree.jpg` (크리스마스 트리(밤) 모드 배경): Max Kladitin, Pexels — https://www.pexels.com/photo/a-christmas-tree-at-night-19771046/
+  Pexels 라이선스(https://www.pexels.com/license/): 상업적 사용 가능, 출처 표기 의무 없음. 사진을 그대로 판매하는 것만 금지돼요.

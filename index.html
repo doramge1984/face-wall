@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>FACE WALL · 큰 화면</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@600;700&family=Noto+Sans+JP:wght@500;700&family=Noto+Sans+KR:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Great+Vibes&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
 /* 큰 화면 — 흰 벽 가득 얼굴들. 새 얼굴이 오면 모두 비켜서 쳐다보고, 가운데서 쏙 그려짐 */
@@ -135,8 +135,10 @@ body.tree #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,4
 body.night{ background:#0B1430 }
 body.night #qrcard{ box-shadow:0 0 0 1px rgba(255,255,255,.2), 0 0 5vmin rgba(255,214,120,.35), 0 1.4vmin 4vmin rgba(0,0,0,.4); border-top-color:#E8B54A }
 body.night #empty{ background:rgba(255,255,255,.95); box-shadow:0 0 6vmin rgba(255,214,120,.35) }
-body.night #copy{ color:#5A6B96 }
-body.night #copy:hover{ color:#141418; background:rgba(255,255,255,.5) }
+body.night #copy{ color:rgba(235,225,200,.55); right:auto; left:2.4vmin; text-align:left }
+body.night #qrcard{ left:auto; right:3vmin }
+body.night #qrcard.placed{ right:auto }
+body.night #copy:hover{ color:#fff; background:rgba(255,255,255,.1) }
 body.night #help{ background:rgba(255,255,255,.95) }
 body.night #bigqr{ background:rgba(6,11,30,.94) }
 body.night #bigqr b{ color:#fff } body.night #bigqr span{ color:#C9D3EA }
@@ -239,9 +241,11 @@ function setTheme(name) {
   name = THEMES[name] ? name : 'tree';
   if (name === THEME) return;
   THEME = name; const T = THEMES[name];
-  XMAS = T.snow; TREE = T.tree; NIGHT = !!T.night; snowOn = T.snow || !!T.confetti;
+  XMAS = T.snow; TREE = T.tree; NIGHT = !!T.night;
+  if (NIGHT && !nightImg.src) nightImg.src = PHOTO.src; snowOn = T.snow || !!T.confetti;
   for (const k of Object.keys(THEMES)) document.body.classList.toggle(k, k === name);
   document.body.classList.toggle('tree', TREE); document.body.classList.toggle('night', NIGHT);
+  requestAnimationFrame(() => { zones = reserved(); });
   document.body.classList.toggle('xmas', XMAS);
   $('qrBrand').textContent = T.brand; $('qrEn').textContent = T.en; $('emptyB').innerHTML = T.empty; document.title = T.title;
   for (const f of faces) f.scale = TREE ? 1 : f.scale0;
@@ -262,7 +266,7 @@ let lastT = 0;
 function paintBackground(now) {
   const dt = Math.min(.05, (now - lastT) / 1000 || 0); lastT = now;
   if (!XMAS) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H); if (snowOn) drawFall(dt); return; }
-  if (NIGHT) { paintNight(now); if (treeCv) ctx.drawImage(treeCv, 0, 0, W, H); if (snowOn) drawFall(dt); return; }
+  if (NIGHT) { if (usePhoto() && treeCv) { ctx.drawImage(treeCv, 0, 0, W, H); twinkleStars(now, .5); } else { paintNight(now); if (treeCv) ctx.drawImage(treeCv, 0, 0, W, H); } if (snowOn) drawFall(dt); return; }
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#F3F6FA'); g.addColorStop(.55, '#FFFFFF'); g.addColorStop(1, '#FFF8F0');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -300,10 +304,14 @@ function makeNightBg() {
 function paintNight(now) {
   if (!nightBg || nightBg.width !== Math.round(W * DPR)) makeNightBg();
   ctx.drawImage(nightBg, 0, 0, W, H);
+  twinkleStars(now, 1);
+}
+function twinkleStars(now, amt) {
+  if (!stars.length) makeNightBg();
   const t = now / 1000;
   for (const s of stars) {
     const a = .25 + .75 * Math.pow(.5 + .5 * Math.sin(t * s.sp + s.ph), 2);
-    ctx.globalAlpha = a; ctx.fillStyle = s.warm ? '#FFE7A8' : '#FFFFFF';
+    ctx.globalAlpha = a * amt; ctx.fillStyle = s.warm ? '#FFE7A8' : '#FFFFFF';
     ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
     if (s.r > 1.3 && a > .8) sparkle(s.x, s.y, s.r * 4, (a - .8) * 3, '#FFFFFF');
   }
@@ -395,7 +403,21 @@ function reserved() {
 const RIMS = ['#C8102E', '#E8B54A', '#C3CAD4', '#2F5BD3', '#C8102E', '#E8B54A'];
 const CAPS = [12, 20, 30, 45, 60, 80, 110, 150, 200];
 let treeCv = null, treeCap = 0, treeSlots = [], treeS = 0;
+/* 밤 모드 실사 트리 사진 (Pexels 무료 사진 · README에 출처) — 사진 속 트리 위치(비율) */
+const PHOTO = { src: 'assets/night-tree.jpg', cx: .395, apex: .08, hwBase: .335 };
+const nightImg = new Image(); let nightImgOk = false;
+nightImg.onload = () => { nightImgOk = true; if (NIGHT) { treeCap = 0; renderTree(); } };
+const usePhoto = () => NIGHT && nightImgOk;
+function photoRect() {   // 화면을 꽉 채우되, 트리 꼭대기 별은 꼭 보이게 (아래쪽을 더 자름)
+  const iw = nightImg.naturalWidth, ih = nightImg.naturalHeight, k = Math.max(W / iw, H / ih), w = iw * k, h = ih * k;
+  const x = Math.min(0, Math.max(W - w, W * .42 - PHOTO.cx * w)), y = (H - h) * .08;
+  return { x, y, w, h };
+}
 function treeGeom() {
+  if (usePhoto()) {
+    const r = photoRect(), top = r.y + r.h * PHOTO.apex, base = Math.min(r.y + r.h * .97, H * .94);
+    return { cx: r.x + r.w * PHOTO.cx, top, base, hw: r.w * PHOTO.hwBase * (base - top) / (r.h * (1 - PHOTO.apex)) * .92, photo: r };
+  }
   const top = H * .12, base = H * .85, hw = Math.min(W * .4, (base - top) * .74);
   return { cx: W / 2, top, base, hw };
 }
@@ -421,6 +443,7 @@ function renderTree() {
   if (!TREE) return;
   treeCv = document.createElement('canvas'); treeCv.width = W * DPR; treeCv.height = H * DPR;
   const c = treeCv.getContext('2d'); c.scale(DPR, DPR);
+  if (usePhoto()) { drawPhotoTree(c); return; }
   const g = treeGeom(), Ht = g.base - g.top, R = rng(1225), u = Ht / 700;
   c.lineCap = c.lineJoin = 'round';
   // 밤 모드 색 (어두운 하늘 위에서 빛나는 크레파스)
@@ -524,6 +547,33 @@ function renderTree() {
   let fs = Math.min(H * .11, freeW / 4.6);
   const lx = W * .03 + freeW * .5, ly = g.top + Ht * .2;
   lines.forEach(([txt, col], i) => crayonText(c, txt, lx + i * fs * .25, ly + i * fs * 1.05, fs * (i ? 1 : 1.12), col, -.12, R));
+}
+// 밤 모드: 실사 트리 사진 + 은은한 가장자리 어둠 + 금빛 필기체 'Merry Christmas'
+function drawPhotoTree(c) {
+  const r = photoRect(), g = treeGeom();
+  c.fillStyle = '#05070D'; c.fillRect(0, 0, W, H);
+  c.drawImage(nightImg, r.x, r.y, r.w, r.h);
+  const v = c.createRadialGradient(g.cx, H * .5, Math.min(W, H) * .35, g.cx, H * .5, Math.max(W, H) * .85);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
+  c.fillStyle = v; c.fillRect(0, 0, W, H);
+  const bt = c.createLinearGradient(0, H * .82, 0, H); bt.addColorStop(0, 'rgba(0,0,0,0)'); bt.addColorStop(1, 'rgba(0,0,0,.45)');
+  c.fillStyle = bt; c.fillRect(0, H * .82, W, H * .18);
+  if (document.fonts && !document.fonts.check('40px "Great Vibes"')) { document.fonts.load('40px "Great Vibes"').then(() => { if (usePhoto()) renderTree(); }).catch(() => {}); }
+  // 오른쪽 하늘에 글씨
+  const x0 = Math.max(g.cx + g.hw * .55, r.x + r.w * .6), x1 = W - Math.min(W, H) * .04, cxT = (x0 + x1) / 2;
+  const fs = Math.min(H * .14, (x1 - x0) / 3.6);
+  c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+  const gold = c.createLinearGradient(0, H * .14, 0, H * .42);
+  gold.addColorStop(0, '#FFF1C1'); gold.addColorStop(.5, '#F2C66B'); gold.addColorStop(1, '#D79A3A');
+  for (const [txt, y, f] of [['Merry', H * .2, 1], ['Christmas', H * .2 + fs * 1.05, 1.08]]) {
+    c.font = `${Math.round(fs * f)}px "Great Vibes", "Times New Roman", serif`;
+    c.shadowColor = 'rgba(255,200,110,.85)'; c.shadowBlur = fs * .45; c.fillStyle = gold; c.fillText(txt, cxT, y);
+    c.shadowBlur = fs * .12; c.fillText(txt, cxT, y);
+  }
+  c.shadowBlur = 0;
+  c.font = `600 ${Math.round(fs * .2)}px "Noto Sans KR", sans-serif`; c.fillStyle = 'rgba(255,236,190,.8)';
+  c.fillText('우리 얼굴 트리', cxT, H * .2 + fs * 1.85);
+  c.restore();
 }
 // 글자를 크레파스로 칠한 것처럼: 글자 모양 안에만 거친 빗금을 칠함
 function crayonText(c, txt, x, y, fs, col, rot, R) {
