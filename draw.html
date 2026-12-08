@@ -5,73 +5,88 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Draw your face</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap">
 <style>
-  :root{ --face:#c0c0c0; --hi:#ffffff; --shadow:#808080; --dark:#000080; }
+  /* 큰 화면과 같은 톤: 흰 바탕 · 진한 먹색 · 노란 포인트 */
+  :root{ --bg:#F6F5F1; --paper:#FFFFFF; --ink:#141418; --sub:#6B6E78; --line:#E7E4DC; --yellow:#FFD23F; --red:#C2410C;
+    --ko:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif; }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:#008080;color:#000;
-    font-family:'Tahoma','Malgun Gothic','Noto Sans KR',sans-serif;font-size:15px;
+  html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--ko);font-size:15px;
     overflow:hidden;overscroll-behavior:none;touch-action:none;
-    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 
-  .screen{position:fixed;inset:0;display:none;flex-direction:column;background:var(--face)}
+  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;background:var(--bg)}
   .screen.active{display:flex}
+  .screen > *{width:100%;max-width:560px}
 
-  .titlebar{background:linear-gradient(90deg,var(--dark),#1084d0);color:#fff;
-    padding:8px 10px;font-weight:700;display:flex;align-items:center;gap:8px;font-size:15px;flex:0 0 auto}
-  .titlebar .icon{width:16px;height:16px;flex:0 0 16px;
-    background:linear-gradient(135deg,#ff0 25%,#0f0 25% 50%,#0ff 50% 75%,#f0f 75%);border:1px solid #000}
+  .titlebar{flex:0 0 auto;padding:14px 16px 6px;font:900 19px/1.3 var(--ko);letter-spacing:-.03em;
+    display:flex;align-items:center;gap:10px}
+  .titlebar .icon{width:12px;height:12px;flex:0 0 12px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 3px rgba(255,210,63,.35)}
 
-  .paper-wrap{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}
-  .paper{position:relative;width:100%;height:100%;background:#fff;
-    border:2px solid; border-color:var(--shadow) var(--hi) var(--hi) var(--shadow);overflow:hidden}
+  .paper-wrap{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 12px;container-type:size}
+  .paper{position:relative;width:min(100cqw,100cqh);height:min(100cqw,100cqh);background:var(--paper);
+    border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(20,20,24,.08)}
   canvas{position:absolute;inset:0;width:100%;height:100%;background:#fff;touch-action:none;cursor:crosshair}
 
   .guide{position:absolute;left:50%;top:50%;width:70%;aspect-ratio:1/1;transform:translate(-50%,-50%);
-    border:2px dashed #a0a0a0;border-radius:50%;pointer-events:none;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#808080}
-  .guide .ko{font-size:clamp(13px,4vw,17px);font-weight:700;font-family:'Malgun Gothic','Noto Sans KR',sans-serif;padding:0 8px}
-  .guide .en{font-size:clamp(12px,3.6vw,15px);margin-top:4px;padding:0 8px}
+    border:2px dashed #D4D1C8;border-radius:50%;pointer-events:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#A0A3AC}
+  .guide .ko{font-size:clamp(13px,4vw,17px);font-weight:700;padding:0 8px}
+  .guide.drawing .ko,.guide.drawing .en{opacity:0}
+  .guide .ko,.guide .en{transition:opacity .2s}
+  .guide .en{font-size:clamp(11px,3.4vw,14px);font-weight:500;margin-top:4px;padding:0 8px}
 
-  .tools{flex:0 0 auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom));
-    display:flex;flex-direction:column;gap:6px;border-top:2px solid var(--hi);background:var(--face)}
-  .row{display:flex;align-items:center;gap:6px}
+  .tools{flex:0 0 auto;padding:6px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;gap:8px}
 
-  .palette{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;flex:1;
-    padding:4px;border:2px solid; border-color:var(--shadow) var(--hi) var(--hi) var(--shadow);background:var(--face)}
-  .swatch{aspect-ratio:1/1;border:1px solid #000;cursor:pointer;min-width:0}
-  .swatch.on{outline:2px solid #000;outline-offset:1px}
-  .current{width:44px;height:44px;flex:0 0 44px;border:1px solid #000}
+  .palette{display:grid;grid-template-columns:repeat(9,1fr);gap:7px;flex:1;padding:12px;background:var(--paper);
+    border-radius:18px;box-shadow:0 0 0 1px var(--line)}
+  .swatch{aspect-ratio:1/1;border-radius:50%;cursor:pointer;min-width:0;box-shadow:inset 0 0 0 1px rgba(20,20,24,.12);
+    transition:transform .12s}
+  .swatch.on{transform:scale(1.12);box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
+  .swatch.picker{position:relative;background:conic-gradient(#F2474D,#FFC83A,#3CC46E,#5BC8F5,#3D6CF2,#9B6BF2,#FF7AC6,#F2474D)}
+  .swatch.picker::after{content:'+';position:absolute;inset:22%;border-radius:50%;background:#fff;color:var(--ink);
+    display:flex;align-items:center;justify-content:center;font:900 15px/1 var(--ko)}
+  .swatch.picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+  .current{display:none}
+  .btn small{display:block;font-size:11px;font-weight:500;opacity:.6;margin-top:1px}
+  label small,.sizes small,.done small{font-size:12px;font-weight:500;color:var(--sub);margin-left:4px}
+  .done small{margin:0}
+  .question small{display:block;font-size:13px;font-weight:500;color:var(--sub);margin-top:6px;letter-spacing:0}
+  .question{text-align:left;margin:0 0 6px}
 
-  .sizes{display:flex;align-items:center;gap:8px;flex:1;padding:4px 8px;
-    border:2px solid; border-color:var(--shadow) var(--hi) var(--hi) var(--shadow)}
-  .sizes input{flex:1}
+  .sizes{display:flex;align-items:center;gap:12px;flex:1;padding:10px 16px;background:var(--paper);
+    border-radius:16px;box-shadow:0 0 0 1px var(--line);font-weight:700;color:var(--sub)}
+  .sizes input{flex:1;accent-color:var(--ink)}
 
-  .btn{flex:1 1 0;min-height:48px;padding:8px 6px;font-family:inherit;font-size:16px;font-weight:700;
-    background:var(--face);color:#000;cursor:pointer;
-    border:2px solid; border-color:var(--hi) #000 #000 var(--hi);box-shadow:inset -1px -1px 0 var(--shadow)}
-  .btn:active{border-color:#000 var(--hi) var(--hi) #000}
-  .btn:disabled{color:var(--shadow);cursor:default;text-shadow:1px 1px 0 var(--hi)}
+  .btn{flex:1 1 0;min-height:48px;padding:10px 8px;font:700 16px var(--ko);border:0;border-radius:14px;cursor:pointer;
+    background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line);transition:transform .08s,background .15s}
+  .btn:active{transform:scale(.97)}
+  .btn.primary,#btnNext,#btnOk{background:var(--ink);color:#fff;box-shadow:none}
+  .btn:disabled{opacity:.35;cursor:default;transform:none}
 
-  .body-pad{flex:1 1 auto;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
-  .body-pad label{font-weight:700;font-size:16px}
-  .body-pad input{padding:12px;font-size:18px;font-family:inherit;width:100%;background:#fff;
-    border:2px solid; border-color:var(--shadow) var(--hi) var(--hi) var(--shadow);user-select:text;-webkit-user-select:text}
-  .hint{font-size:13px;color:#333;text-align:center;margin-top:-6px}
-  .question{font-size:20px;font-weight:700;text-align:center;font-family:'Malgun Gothic','Noto Sans KR',sans-serif}
-  .nav2{display:flex;gap:8px;padding:8px;border-top:2px solid var(--hi)}
-  .err{color:#800000;font-size:14px;text-align:center;min-height:18px}
+  .body-pad{flex:1 1 auto;overflow-y:auto;padding:20px 16px;display:flex;flex-direction:column;gap:12px}
+  .body-pad label{font-weight:700;font-size:15px;color:var(--sub)}
+  .body-pad input{padding:14px 16px;font:500 18px var(--ko);width:100%;background:var(--paper);color:var(--ink);
+    border:0;border-radius:14px;box-shadow:0 0 0 1px var(--line);outline:none;user-select:text;-webkit-user-select:text}
+  .body-pad input:focus{box-shadow:0 0 0 2px var(--ink)}
+  .hint{font-size:13px;color:var(--sub);text-align:right;margin-top:-4px}
+  .question{font-size:19px;font-weight:900;letter-spacing:-.02em;text-align:center;margin-top:8px}
+  .nav2{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+  .err{color:var(--red);font-size:14px;text-align:center;min-height:18px}
 
   .done{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
-  .done h2{font-size:30px}
-  .done p{font-size:16px}
-  .done .btn{flex:none;padding:10px 22px;min-height:0}
+  .done h2{font-size:34px;font-weight:900;letter-spacing:-.04em;background:linear-gradient(transparent 62%,var(--yellow) 62% 92%,transparent 92%)}
+  .done p{font-size:16px;color:var(--sub)}
+  .done .btn{flex:none;padding:14px 26px;min-height:0;background:var(--ink);color:#fff;box-shadow:none}
 </style>
 </head>
 <body>
 
 <!-- 1. DRAW -->
 <section class="screen active" id="draw">
-  <div class="titlebar"><span class="icon"></span>Draw your face (How are you feeling today?)</div>
+  <div class="titlebar"><span class="icon"></span>오늘의 내 얼굴을 그려 주세요</div>
   <div class="paper-wrap">
     <div class="paper">
       <canvas id="board"></canvas>
@@ -88,54 +103,51 @@
     </div>
     <div class="row">
       <div class="sizes">
-        <span style="font-size:13px">Brush</span>
+        <span style="font-size:13px">붓 굵기 <small>Brush</small></span>
         <input type="range" id="brushInput" min="0" max="3" step="1" value="1" aria-label="Brush size">
       </div>
     </div>
     <div class="row">
-      <button class="btn" onclick="goBack()">Back</button>
-      <button class="btn" onclick="undo()">Undo</button>
-      <button class="btn" onclick="clearAll()">Redraw</button>
+      <button class="btn" onclick="goBack()">뒤로<small>Back</small></button>
+      <button class="btn" onclick="undo()">되돌리기<small>Undo</small></button>
+      <button class="btn" onclick="clearAll()">다시 그리기<small>Redraw</small></button>
     </div>
     <div class="row">
-      <button class="btn" id="btnNext" onclick="showScreen('info')" disabled>Next</button>
+      <button class="btn" id="btnNext" onclick="showScreen('info')" disabled>다음<small>Next</small></button>
     </div>
   </div>
 </section>
 
 <!-- 2. NAME + MOOD -->
 <section class="screen" id="info">
-  <div class="titlebar"><span class="icon"></span>Your info</div>
+  <div class="titlebar"><span class="icon"></span>나를 소개해 주세요</div>
   <div class="body-pad">
-    <label for="nameInput">Name / 이름</label>
-    <input id="nameInput" maxlength="8" placeholder="Name / 이름">
-    <div class="question" style="text-align:left">오늘 기분은 어때?</div>
-    <input id="moodInput" maxlength="10" placeholder="Type your mood (up to 10 characters)">
-    <div class="hint">Up to 10 characters / 최대 10자</div>
-    <div class="question" style="font-size:16px">
-      <div>Nice drawing! Now let's introduce your face to your friends.</div>
-      <div style="font-family:'Malgun Gothic','Noto Sans KR',sans-serif;margin-top:4px">멋진 그림을 완성했네요! 이제 너의 얼굴을 친구들에게 소개할게.</div>
-    </div>
+    <div class="question">멋진 그림이에요! 이제 친구들에게 내 얼굴을 소개해 볼까요?<small>Nice drawing! Now introduce your face to your friends.</small></div>
+    <label for="nameInput">이름 <small>Name</small></label>
+    <input id="nameInput" maxlength="8" placeholder="이름을 적어 주세요">
+    <label for="moodInput">오늘 기분은 어때요? <small>How are you feeling today?</small></label>
+    <input id="moodInput" maxlength="10" placeholder="예: 신나요, 졸려요">
+    <div class="hint">최대 10자 · Up to 10 characters</div>
     <div class="err" id="sendHint"></div>
   </div>
   <div class="nav2">
-    <button class="btn" onclick="showScreen('draw')">Back</button>
-    <button class="btn" id="btnOk" onclick="submitFace()" disabled>OK</button>
+    <button class="btn" onclick="showScreen('draw')">뒤로<small>Back</small></button>
+    <button class="btn" id="btnOk" onclick="submitFace()" disabled>보내기<small>Send</small></button>
   </div>
 </section>
 
 <!-- 3. DONE -->
 <section class="screen" id="done">
-  <div class="titlebar"><span class="icon"></span>Thank you</div>
+  <div class="titlebar"><span class="icon"></span>완성!</div>
   <div class="done">
-    <h2>Thank you!</h2>
-    <p>그려 주셔서 감사합니다 · Thanks for drawing!</p>
-    <button class="btn" onclick="resetAll()">Draw again / 다시 그리기</button>
+    <h2>고마워요!</h2>
+    <p>큰 화면에서 내 얼굴을 찾아보세요<br><small>Thanks for drawing! Find your face on the big screen.</small></p>
+    <button class="btn" onclick="resetAll()">한 번 더 그리기<small>Draw again</small></button>
   </div>
 </section>
 
 <script type="module">
-  import { connect, enc, COLORS, COLOR_KO, WIDTHS } from './core.js';
+  import { connect, enc, COLORS, COLOR_KO, WIDTHS, colorOf } from './core.js';
 
   const $ = (id) => document.getElementById(id);
   const cv = $('board'), ctx = cv.getContext('2d');
@@ -162,7 +174,7 @@
     for (const k of (cur ? [...strokes, cur] : strokes)) {
       if (!k.p.length) continue;
       const lw = WIDTHS[k.w] * s;
-      ctx.strokeStyle = ctx.fillStyle = COLORS[k.c];
+      ctx.strokeStyle = ctx.fillStyle = colorOf(k.c);
       ctx.lineWidth = lw;
       if (k.p.length === 1) { ctx.beginPath(); ctx.arc(k.p[0][0] * s, k.p[0][1] * s, lw / 2, 0, Math.PI * 2); ctx.fill(); continue; }
       ctx.beginPath(); ctx.moveTo(k.p[0][0] * s, k.p[0][1] * s);
@@ -188,27 +200,38 @@
   cv.addEventListener('pointerup', endStroke);
   cv.addEventListener('pointercancel', endStroke);
 
-  function updateNext(){ $('btnNext').disabled = strokes.length === 0 && !cur; }
+  function updateNext(){ const empty = strokes.length === 0 && !cur; $('btnNext').disabled = empty; document.querySelector('.guide').classList.toggle('drawing', !empty); }
 
   function undo(){ strokes.pop(); redraw(); }
   function clearAll(){ strokes = []; cur = null; redraw(); }
   function goBack(){ if (window.history.length > 1) window.history.back(); }
 
-  /* Palette: the same 16 colours the big screen uses */
+  /* Palette: 16 preset colours + "my colour" + a rainbow button that opens the full colour picker */
   const palette = $('palette'), currentBox = $('current');
-  function setColor(i){
-    color = i;
-    currentBox.style.background = COLORS[i];
-    palette.querySelectorAll('.swatch').forEach((x, j) => x.classList.toggle('on', j === i));
+  let myColor = '#7ED7C1';
+  function setColor(v){
+    color = v;
+    currentBox.style.background = colorOf(v);
+    palette.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('on', x.dataset.c === String(v)));
   }
   COLORS.forEach((c, i) => {
     const d = document.createElement('div');
-    d.className = 'swatch';
+    d.className = 'swatch'; d.dataset.c = String(i);
     d.style.background = c;
     d.setAttribute('aria-label', COLOR_KO[i]);
     d.onclick = () => setColor(i);
     palette.appendChild(d);
   });
+  const mine = document.createElement('div');
+  mine.className = 'swatch mine'; mine.setAttribute('aria-label', '내가 고른 색');
+  const paintMine = () => { mine.dataset.c = myColor; mine.style.background = myColor; };
+  paintMine(); mine.onclick = () => setColor(myColor);
+  const pick = document.createElement('label');
+  pick.className = 'swatch picker'; pick.setAttribute('aria-label', '색 직접 고르기'); pick.title = '색 직접 고르기';
+  const inp = document.createElement('input'); inp.type = 'color'; inp.value = myColor;
+  inp.addEventListener('input', () => { myColor = inp.value.toUpperCase(); paintMine(); setColor(myColor); });
+  pick.appendChild(inp);
+  palette.append(mine, pick);
   setColor(0);
 
   /* Brush: 4 levels from the big-screen widths (slider position = level) */

@@ -20,7 +20,7 @@ const qs = new URLSearchParams(location.search);
 export const ROOM = ((qs.get('room') || 'main').replace(/[^a-z0-9_-]/gi, '').slice(0, 24)) || 'main';
 export const LOCAL = qs.get('local') === '1' || !FB.apiKey;
 export const ROOT = 'rolling/facewall/' + ROOM;
-export const PASSWORD = 'change-me';   // 관리자 화면 비밀번호 — 꼭 바꾸세요
+export const PASSWORD = '1111';   // 관리자 화면 비밀번호
 
 export const DEFAULTS = {
   showTitle: false,   // 큰 화면 왼쪽 위 제목 (레퍼런스처럼 기본은 숨김)
@@ -39,13 +39,17 @@ export const COLORS = ['#1D1D22', '#F2474D', '#FF7AC6', '#FF9A3D', '#FFC83A', '#
                        '#FFFFFF', '#8A8A8F', '#8B5A2B', '#B8F400', '#5BC8F5', '#1E2A78', '#9E1B32', '#F5C9A0'];
 export const COLOR_KO = ['검정', '빨강', '분홍', '주황', '노랑', '초록', '파랑', '보라', '흰색(지우개)', '회색', '갈색', '연두', '하늘', '남색', '자주', '살구'];
 export const WIDTHS = [12, 30, 72, 140];
-export const isLine = (c) => c === 0 || c === 13;   // 검정·남색은 '선'으로 보고 나중에 그려지게
+// 색은 번호(위 16색) 또는 직접 고른 색 '#RRGGBB' 문자열
+const HEX = /^#[0-9a-f]{6}$/i;
+export const colorOf = (c) => (typeof c === 'string' && HEX.test(c)) ? c : (COLORS[c | 0] || COLORS[0]);
+const dark = (h) => { const n = parseInt(h.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return 0.299 * r + 0.587 * g + 0.114 * b < 60; };
+export const isLine = (c) => typeof c === 'string' ? (HEX.test(c) && dark(c)) : (c === 0 || c === 13);   // 검정·남색(아주 어두운 색)은 '선'으로 보고 나중에 그려지게
 
 /* ---------- 점 목록 ↔ 짧은 문자열 (점 하나 = 4글자) ---------- */
 const b36 = (n) => Math.max(0, Math.min(1295, n | 0)).toString(36).padStart(2, '0');
 export function enc(pts) { let s = ''; for (const [x, y] of pts) s += b36(x) + b36(y); return s; }
 export function dec(s) { const o = []; for (let i = 0; i + 3 < s.length; i += 4) o.push([parseInt(s.substr(i, 2), 36), parseInt(s.substr(i + 2, 2), 36)]); return o; }
-export function unpack(strokes) { return (strokes || []).map((k) => ({ c: k.c | 0, w: k.w | 0, p: typeof k.p === 'string' ? dec(k.p) : k.p })); }
+export function unpack(strokes) { return (strokes || []).map((k) => ({ c: (typeof k.c === 'string' && HEX.test(k.c)) ? k.c : k.c | 0, w: k.w | 0, p: typeof k.p === 'string' ? dec(k.p) : k.p })); }
 
 /* ---------- 작은 난수 ---------- */
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -83,7 +87,7 @@ export function drawFace(ctx, strokes, { x = 0, y = 0, size = 100, fit = true, w
     if (budget <= 0) break;
     let pts = k.p.length > budget ? k.p.slice(0, budget) : k.p; budget -= pts.length;
     if (R) { const dx = (R() - .5) * wobble, dy = (R() - .5) * wobble; pts = pts.map(([px, py]) => [px + dx + (R() - .5) * wobble * .6, py + dy + (R() - .5) * wobble * .6]); }
-    ctx.strokeStyle = ctx.fillStyle = COLORS[k.c] || COLORS[0];
+    ctx.strokeStyle = ctx.fillStyle = colorOf(k.c);
     ctx.lineWidth = WIDTHS[k.w] * (R ? 0.94 + R() * 0.12 : 1);
     line(ctx, pts);
   }
