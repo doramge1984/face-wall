@@ -28,7 +28,17 @@ canvas{ position:fixed; inset:0; width:100%; height:100%; display:block }
 
 /* 아래 가운데 QR 배지 (레퍼런스처럼 작게) */
 #qrcard{ left:50%; bottom:2.6vmin; transform:translateX(-50%); display:flex; align-items:center; gap:1.6vmin; background:#fff; border-radius:1.8vmin; padding:1.2vmin 2.2vmin 1.2vmin 1.2vmin; box-shadow:0 0 0 1px var(--line), 0 1.4vmin 4vmin rgba(20,20,24,.12) }
-#qrcard img{ width:11vmin; height:11vmin; image-rendering:pixelated; display:block }
+#qrcard img{ width:16vmin; height:16vmin; image-rendering:pixelated; display:block; cursor:zoom-in }
+/* 트리 모드: QR 카드를 세로로 세워 트리를 가리지 않게 */
+body.tree #qrcard{ flex-direction:column; align-items:flex-start; gap:1vmin; padding:1.4vmin 1.6vmin 1.6vmin }
+body.tree #qrcard img{ width:18vmin; height:18vmin }
+body.tree #hostBtn{ position:absolute; right:1.2vmin; bottom:1.2vmin }
+body.tree #qrcard .txt{ padding-right:4.8vmin }
+/* QR 크게 보기 (QR을 누르면 열리고, 아무 데나 누르거나 Esc로 닫혀요) */
+#bigqr{ position:fixed; inset:0; z-index:15; background:rgba(255,255,255,.94); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2.4vmin; cursor:zoom-out; font-family:var(--ko) }
+#bigqr img{ width:min(70vmin, 80vw); height:min(70vmin, 80vw); image-rendering:pixelated; border-radius:2vmin; box-shadow:0 0 0 1px var(--line), 0 2vmin 6vmin rgba(20,20,24,.14) }
+#bigqr b{ font:900 5vmin/1.2 var(--ko); letter-spacing:-.04em }
+#bigqr span{ font:500 2.2vmin/1.4 var(--ko); color:var(--sub) }
 #qrcard .txt{ display:grid; gap:.6vmin }
 #qrcard .brand{ font:400 3.6vmin/1 var(--display); letter-spacing:.04em }
 #qrcard .en{ font:600 1.5vmin/1 var(--latin); color:var(--sub) }
@@ -150,6 +160,8 @@ body.tree #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,4
   </div>
 </div>
 
+<div id="bigqr" hidden><b>QR을 찍고 내 얼굴을 그려 주세요</b><img id="qrBig" alt="참여 QR 코드 크게"><span>화면을 누르면 작아져요</span></div>
+
 <div class="ov" id="empty"><b id="emptyB">첫 번째 얼굴을 기다리고 있어요</b><span>아래 QR을 찍고 그려 보세요</span></div>
 
 <span id="net" hidden></span><span id="snd" hidden>켜짐</span>
@@ -167,7 +179,7 @@ const THEMES = {
             empty: '첫 번째 <em>크리스마스</em> 얼굴을 기다리고 있어요', title: '우리 얼굴 트리 · Merry Christmas' },
   winter: { label: '눈꽃', note: '겨울 내내', brand: 'FACE WALL', en: 'Happy Winter', snow: true, crystal: true, tree: false,
             empty: '첫 번째 얼굴을 기다리고 있어요', title: 'FACE WALL · Happy Winter' },
-  plain:  { label: '일반', note: '언제나', brand: 'FACE WALL', en: 'draw your face', snow: false, crystal: false, tree: false,
+  plain:  { label: '일반', note: '언제나', brand: 'FACE WALL', en: 'draw your face', snow: false, confetti: true, crystal: false, tree: false,
             empty: '첫 번째 얼굴을 기다리고 있어요', title: 'FACE WALL · 큰 화면' },
 };
 const URL_THEME = THEMES[new URLSearchParams(location.search).get('theme')] ? new URLSearchParams(location.search).get('theme') : null;
@@ -176,7 +188,7 @@ function setTheme(name) {
   name = THEMES[name] ? name : 'tree';
   if (name === THEME) return;
   THEME = name; const T = THEMES[name];
-  XMAS = T.snow; TREE = T.tree; snowOn = T.snow;
+  XMAS = T.snow; TREE = T.tree; snowOn = T.snow || !!T.confetti;
   for (const k of Object.keys(THEMES)) document.body.classList.toggle(k, k === name);
   document.body.classList.toggle('xmas', XMAS);
   $('qrBrand').textContent = T.brand; $('qrEn').textContent = T.en; $('emptyB').innerHTML = T.empty; document.title = T.title;
@@ -186,16 +198,18 @@ function setTheme(name) {
   document.querySelectorAll('#themeBtns button').forEach((b) => b.classList.toggle('on', b.dataset.t === name));
 }
 function makeFlakes() {
-  const n = Math.round(Math.min(220, W * H / 9000));
+  const n = Math.round(Math.min(220, W * H / 9000) * (THEMES[THEME]?.confetti ? .3 : 1));
   flakes = Array.from({ length: n }, () => newFlake(true));
 }
 function newFlake(anywhere) {
   const z = Math.random();   // 0 = 멀리(작고 느림) ~ 1 = 가까이
-  return { crystal: THEMES[THEME]?.crystal && Math.random() < .28, rot: Math.random() * 6.28, x: Math.random() * W, y: anywhere ? Math.random() * H : -10, r: .8 + z * 2.6, vy: 12 + z * 38, sway: Math.random() * 6.28, sw: .4 + Math.random() * .9, a: .35 + z * .5 };
+  const PASTEL = ['#FFB3C7', '#FFD59E', '#BDE7C5', '#B9D7FF', '#D9C6FF', '#FFE58F'];
+  return { conf: !!THEMES[THEME]?.confetti, col: PASTEL[Math.floor(Math.random() * PASTEL.length)], shape: Math.floor(Math.random() * 3), spin: (Math.random() - .5) * 3, crystal: THEMES[THEME]?.crystal && Math.random() < .28, rot: Math.random() * 6.28, x: Math.random() * W, y: anywhere ? Math.random() * H : -10, r: .8 + z * 2.6, vy: 12 + z * 38, sway: Math.random() * 6.28, sw: .4 + Math.random() * .9, a: .35 + z * .5 };
 }
 let lastT = 0;
 function paintBackground(now) {
-  if (!XMAS) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H); return; }
+  const dt = Math.min(.05, (now - lastT) / 1000 || 0); lastT = now;
+  if (!XMAS) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H); if (snowOn) drawFall(dt); return; }
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#F3F6FA'); g.addColorStop(.55, '#FFFFFF'); g.addColorStop(1, '#FFF8F0');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -205,8 +219,9 @@ function paintBackground(now) {
   ctx.lineTo(W, H); ctx.fill();
   ctx.strokeStyle = 'rgba(160,180,205,.25)'; ctx.lineWidth = 1; ctx.stroke();
   if (treeCv) ctx.drawImage(treeCv, 0, 0, W, H);
-  const dt = Math.min(.05, (now - lastT) / 1000 || 0); lastT = now;
-  if (!snowOn) return;
+  if (snowOn) drawFall(dt);
+}
+function drawFall(dt) {
   for (const f of flakes) {
     f.y += f.vy * dt; f.sway += dt * f.sw; f.x += Math.sin(f.sway) * 12 * dt;
     if (f.y > H + 6) Object.assign(f, newFlake(false));
@@ -217,6 +232,14 @@ function paintBackground(now) {
       for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, ca = Math.cos(a), sa = Math.sin(a); ctx.moveTo(0, 0); ctx.lineTo(ca * L, sa * L);
         const bx = ca * L * .55, by = sa * L * .55, b = L * .28; ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a + .7) * b, by + Math.sin(a + .7) * b); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a - .7) * b, by + Math.sin(a - .7) * b); }
       ctx.stroke(); ctx.restore();
+    } else if (f.conf) {   // 일반 모드: 파스텔 색종이 (동그라미 · 네모 · 별)
+      const z = f.r * 3.6 + 2; f.rot += dt * f.spin; ctx.globalAlpha = .55 + f.a * .3; ctx.fillStyle = f.col;
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.scale(1, .55 + .45 * Math.abs(Math.sin(f.sway * 2)));
+      ctx.beginPath();
+      if (f.shape === 0) ctx.arc(0, 0, z * .6, 0, 6.283);
+      else if (f.shape === 1) ctx.roundRect(-z * .7, -z * .4, z * 1.4, z * .8, z * .2);
+      else for (let i = 0; i < 10; i++) { const rr = i % 2 ? z * .35 : z * .85, an = -Math.PI / 2 + i * Math.PI / 5; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+      ctx.fill(); ctx.restore();
     } else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); }
   }
   ctx.globalAlpha = 1;
@@ -640,7 +663,7 @@ function applySettings(s) {
 function renderQr() {
   $('copy').href = pageUrl('admin.html');
   const url = pageUrl('draw.html?v=2');
-  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').src = q.createDataURL(8, 4); } catch (e) {}
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').src = $('qrBig').src = q.createDataURL(8, 4); } catch (e) {}
 }
 
 /* ---------- 키보드 ---------- */
@@ -656,6 +679,7 @@ function bump(d) {   // - / = 키로 얼굴 크기 바꾸기 (관리자 설정�
   if (store) store.setSettings({ size }).catch(() => {});
 }
 addEventListener('keydown', (e) => {
+  if (!$('bigqr').hidden && (e.key === 'Escape' || e.key === ' ')) { $('bigqr').hidden = true; return; }
   if (!$('host').hidden || /INPUT|TEXTAREA/.test(e.target.tagName)) { if (e.key === 'Escape') $('host').hidden = true; return; }
   const k = e.key.toLowerCase();
   if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
@@ -665,7 +689,8 @@ addEventListener('keydown', (e) => {
   else if (k === 'd') demo();
   else if (k === '-') bump(-1);
   else if (k === '=' || k === '+') bump(1);
-  else if (k === 's') snowOn = XMAS && !snowOn;
+  else if (k === 'b') $('bigqr').hidden = !$('bigqr').hidden;
+  else if (k === 's') snowOn = !snowOn;
   else if (k === '1' || k === '2' || k === '3') setTheme(Object.keys(THEMES)[+k - 1]);
   else if (k === 'm') { sound = !sound; $('snd').textContent = sound ? '켜짐' : '꺼짐'; }
 });
@@ -679,6 +704,9 @@ function openHost() {
   if (!ok) setTimeout(() => $('hostPw').focus(), 50);
 }
 $('hostBtn').onclick = openHost;
+const toggleBig = (on) => { $('bigqr').hidden = !on; };
+$('qr').addEventListener('click', () => toggleBig(true));
+$('bigqr').addEventListener('click', () => toggleBig(false));
 for (const [k, T] of Object.entries(THEMES)) {
   const b = document.createElement('button'); b.type = 'button'; b.dataset.t = k; b.innerHTML = `${T.label}<small>${T.note}</small>`;
   b.onclick = () => { setTheme(k); if (store) store.setSettings({ theme: k }).catch(() => {}); };
