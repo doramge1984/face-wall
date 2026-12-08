@@ -52,6 +52,22 @@ body.helpoff #help{ display:none }
 #copy{ right:2.4vmin; bottom:1.6vmin; font:600 1.3vmin/1.4 var(--latin); color:#A0A3AC; text-align:right; text-decoration:none; cursor:pointer; padding:.6vmin .8vmin; border-radius:.8vmin }
 #copy:hover{ color:#141418; background:rgba(20,20,24,.05) }
 body.clean #copy{ display:none }
+
+/* ===== 크리스마스 테마 (주소에 ?theme=plain 을 붙이면 꺼짐 · S 키로 눈 켜고 끄기) ===== */
+:root{ --xred:#C8102E; --xgreen:#146B3A; --xgold:#E8B54A; }
+#lights{ left:0; right:0; top:0; height:7vmin; pointer-events:none; z-index:4 }
+#lights svg{ width:100%; height:100%; display:block; overflow:visible }
+#lights .bulb{ animation:twinkle 2.4s ease-in-out infinite }
+@keyframes twinkle{ 0%,100%{ opacity:1 } 50%{ opacity:.35 } }
+body.xmas #qrcard{ box-shadow:0 0 0 1px var(--line), 0 1.4vmin 4vmin rgba(200,16,46,.14); border-top:.7vmin solid var(--xred) }
+body.xmas #qrcard .brand{ color:var(--xgreen) }
+body.xmas #qrcard .en{ color:var(--xred); letter-spacing:.06em; text-transform:uppercase }
+#xbadge{ position:absolute; top:-2.6vmin; right:-1.6vmin; width:5.4vmin; height:5.4vmin; transform:rotate(14deg); filter:drop-shadow(0 .4vmin .6vmin rgba(0,0,0,.15)) }
+body:not(.xmas) #xbadge, body:not(.xmas) #lights{ display:none }
+body.xmas #empty b{ color:var(--xgreen) }
+body.xmas #empty b em{ font-style:normal; color:var(--xred) }
+body.xmas #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,46,.28) 72% 94%, transparent 94%) }
+
 </style>
 </head>
 <body class="notitle">
@@ -65,17 +81,19 @@ body.clean #copy{ display:none }
 
 <a class="ov" id="copy" href="admin.html" target="_blank" rel="noopener" title="대시보드 열기">© FlowDX · ai@flowdx.kr</a>
 
+<div class="ov" id="lights" aria-hidden="true"></div>
 <aside class="ov" id="qrcard">
+  <svg id="xbadge" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 L50 34 H40 L54 56 H10 L24 34 H14 Z" fill="#146B3A"/><rect x="28" y="56" width="8" height="6" rx="1" fill="#8B5A2B"/><path d="M32 0l2.4 5 5.4.6-4 3.7 1.1 5.3L32 12l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z" fill="#E8B54A"/><circle cx="26" cy="30" r="2.4" fill="#C8102E"/><circle cx="38" cy="42" r="2.4" fill="#E8B54A"/><circle cx="24" cy="48" r="2.4" fill="#fff"/><circle cx="42" cy="26" r="2" fill="#fff"/></svg>
   <img id="qr" alt="참여 QR 코드">
   <div class="txt">
     <span class="brand">FACE WALL</span>
-    <span class="en">draw your face</span>
+    <span class="en" id="qrEn">draw your face</span>
     <span class="how" id="qrHow">QR 찍고 내 얼굴 그리기</span>
     <span id="count">지금까지 <b id="countN">0</b>명</span>
   </div>
 </aside>
 
-<div class="ov" id="empty"><b>첫 번째 얼굴을 기다리고 있어요</b><span>아래 QR을 찍고 그려 보세요</span></div>
+<div class="ov" id="empty"><b id="emptyB">첫 번째 얼굴을 기다리고 있어요</b><span>아래 QR을 찍고 그려 보세요</span></div>
 
 <span id="net" hidden></span><span id="snd" hidden>켜짐</span>
 
@@ -85,7 +103,56 @@ import { connect, unpack, drawFace, bbox, hash, rng, pageUrl, demoFace, DEMO_NAM
 const $ = (id) => document.getElementById(id);
 const cv = $('c'), ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1, store = null;
-function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; zones = reserved(); }
+/* ---------- 크리스마스 테마: 배경 · 눈 · 전구 ---------- */
+const XMAS = new URLSearchParams(location.search).get('theme') !== 'plain';
+let snowOn = XMAS, flakes = [];
+function makeFlakes() {
+  const n = Math.round(Math.min(220, W * H / 9000));
+  flakes = Array.from({ length: n }, () => newFlake(true));
+}
+function newFlake(anywhere) {
+  const z = Math.random();   // 0 = 멀리(작고 느림) ~ 1 = 가까이
+  return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, r: .8 + z * 2.6, vy: 12 + z * 38, sway: Math.random() * 6.28, sw: .4 + Math.random() * .9, a: .35 + z * .5 };
+}
+let lastT = 0;
+function paintBackground(now) {
+  if (!XMAS) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H); return; }
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#F3F6FA'); g.addColorStop(.55, '#FFFFFF'); g.addColorStop(1, '#FFF8F0');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // 바닥에 소복이 쌓인 눈
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += W / 12) ctx.lineTo(x, H - H * .035 - Math.sin(x / W * 9 + 1) * H * .012);
+  ctx.lineTo(W, H); ctx.fill();
+  ctx.strokeStyle = 'rgba(160,180,205,.25)'; ctx.lineWidth = 1; ctx.stroke();
+  const dt = Math.min(.05, (now - lastT) / 1000 || 0); lastT = now;
+  if (!snowOn) return;
+  for (const f of flakes) {
+    f.y += f.vy * dt; f.sway += dt * f.sw; f.x += Math.sin(f.sway) * 12 * dt;
+    if (f.y > H + 6) Object.assign(f, newFlake(false));
+    ctx.globalAlpha = f.a; ctx.fillStyle = '#B9CCE0';
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawLights() {
+  const el = $('lights'); if (!XMAS) return;
+  const n = Math.max(10, Math.round(innerWidth / 70)), cols = ['#C8102E', '#E8B54A', '#146B3A', '#3D6CF2', '#C8102E', '#E8B54A'];
+  const hpx = el.getBoundingClientRect().height || 50, VW = innerWidth / hpx * 60, k = VW / 1000;
+  let wire = 'M0,8', bulbs = '';
+  for (let i = 0; i < n; i++) {
+    const x0 = i / n * VW, x1 = (i + 1) / n * VW, mx = (x0 + x1) / 2;
+    wire += ` Q${mx},34 ${x1},8`;
+    const c = cols[i % cols.length], d = (i * 0.37 % 2.4).toFixed(2);
+    bulbs += `<g transform="translate(${mx},21)"><rect x="-3" y="-2" width="6" height="5" rx="1" fill="#3a3a3a"/><ellipse class="bulb" style="animation-delay:-${d}s" cx="0" cy="11" rx="5.5" ry="9" fill="${c}"/><ellipse cx="-1.8" cy="7" rx="1.6" ry="3" fill="#fff" opacity=".55"/></g>`;
+  }
+  el.innerHTML = `<svg viewBox="0 0 ${VW} 60"><path d="${wire}" fill="none" stroke="#2f4a35" stroke-width="2"/>${bulbs}</svg>`;
+}
+if (XMAS) {
+  document.body.classList.add('xmas');
+  document.title = 'FACE WALL · Merry Christmas';
+}
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; zones = reserved(); makeFlakes(); drawLights(); }
 addEventListener('resize', resize);
 
 /* =========================================================
@@ -118,7 +185,7 @@ function makeFace(id, v, arriving) {
    ========================================================= */
 function reserved() {
   const out = [];
-  for (const id of ['title', 'qrcard', 'copy']) {
+  for (const id of ['title', 'qrcard', 'copy', 'lights']) {
     const el = $(id); if (!el) continue;
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
     const m = 10; out.push({ l: r.left - m, t: r.top - m, r: r.right + m, b: r.bottom + m });
@@ -240,7 +307,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   nextSpot(now);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  paintBackground(now);
   const t = now / 1000, S = Math.min(W, H) * .42, cx = W / 2, cy = H * .45;
   const st = spot ? spotState(now, S) : null;
   const base = faceSize();
@@ -366,10 +433,12 @@ addEventListener('keydown', (e) => {
   else if (k === 'd') demo();
   else if (k === '-') bump(-1);
   else if (k === '=' || k === '+') bump(1);
+  else if (k === 's') snowOn = XMAS && !snowOn;
   else if (k === 'm') { sound = !sound; $('snd').textContent = sound ? '켜짐' : '꺼짐'; }
 });
 
 /* ---------- 시작 ---------- */
+if (XMAS) { $('qrEn').textContent = 'Merry Christmas'; $('emptyB').innerHTML = '첫 번째 <em>크리스마스</em> 얼굴을 기다리고 있어요'; }
 resize(); renderQr(); requestAnimationFrame(frame);
 const qp = new URLSearchParams(location.search);
 if (qp.get('demo')) { const n = Math.min(150, +qp.get('demo') || 30); for (let i = 0; i < n; i++) addFace('demoI' + i, { s: demoFace(1000 + i * 31), name: DEMO_NAMES[i % 16], msg: i % 4 === 0 ? DEMO_MSGS[i % 10] : '', at: i }, false); }
