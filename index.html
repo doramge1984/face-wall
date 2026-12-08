@@ -948,6 +948,16 @@ function addFace(id, v, arriving) {
   trim(); counts();
   if (arriving) queue.push(f);
 }
+// 같은 사람이 다시 그려 보냄 → 같은 자리(오너먼트)의 그림만 새것으로 바꾸고, 가운데서 다시 그려 보여줌
+function changeFace(id, v) {
+  const old = byId.get(id); if (!old) return addFace(id, v, true);
+  if (!v || !v.s) return;
+  const f = makeFace(id, v, true);
+  faces[faces.indexOf(old)] = f; byId.set(id, f);
+  const qi = queue.indexOf(old); if (qi >= 0) queue.splice(qi, 1);
+  if (spot && spot.f === old) spot = null;
+  queue.push(f);
+}
 function removeFace(id) {
   const f = byId.get(id); if (!f) return;
   byId.delete(id); faces.splice(faces.indexOf(f), 1); total = Math.max(0, total - 1);
@@ -1238,7 +1248,7 @@ try {
   store.onConnected((ok) => { $('net').textContent = ok ? (LOCAL ? '● 연습 모드(이 브라우저 안에서만)' : '● 폰 연결 준비됨') : '● 연결 안 됨'; $('net').classList.toggle('off', !ok); });
   store.onSettings(applySettings);
   const initial = new Set(Object.keys(await store.getFaces()));
-  store.onFaces((id, v) => addFace(id, v, !initial.has(id)), removeFace);
+  store.onFaces((id, v) => addFace(id, v, !initial.has(id)), removeFace, changeFace);
 } catch (e) {
   $('net').textContent = '● 인터넷 연결을 확인해 주세요 · D 키로 연습은 돼요'; $('net').classList.add('off');
 }

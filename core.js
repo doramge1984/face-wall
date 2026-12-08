@@ -20,6 +20,8 @@ const qs = new URLSearchParams(location.search);
 export const ROOM = ((qs.get('room') || 'main').replace(/[^a-z0-9_-]/gi, '').slice(0, 24)) || 'main';
 export const LOCAL = qs.get('local') === '1' || !FB.apiKey;
 export const ROOT = 'rolling/facewall/' + ROOM;
+// 이 폰(브라우저)의 고유 번호 — 한 사람이 한 얼굴만 갖게 (다시 그리면 바뀌어요)
+export const DEVICE = (() => { try { let d = localStorage.getItem('fw-dev'); if (!d) { d = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('fw-dev', d); } return d; } catch (e) { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); } })();
 export const PASSWORD = '1111';   // 관리자 화면 비밀번호
 
 export const DEFAULTS = {
@@ -139,12 +141,16 @@ async function firebaseStore() {
   return {
     kind: 'firebase',
     onConnected(cb) { api.onValue(api.ref(db, '.info/connected'), (s) => cb(s.val() === true)); },
-    onFaces(added, removed) {
+    onFaces(added, removed, changed) {
+      changed = changed || ((id, v) => { removed(id); added(id, v); });
       api.onChildAdded(r('faces'), (s) => added(s.key, s.val()));
       api.onChildRemoved(r('faces'), (s) => removed(s.key));
+      api.onChildChanged(r('faces'), (s) => changed(s.key, s.val()));
     },
     async getFaces() { return (await api.get(r('faces'))).val() || {}; },
     async addFace(v) { const k = api.push(r('faces')); await api.set(k, v); return k.key; },
+    async putFace(id, v) { await api.set(r('faces/' + id), v); return id; },          // 같은 폰은 같은 자리 → 다시 그리면 바뀜
+    async getFace(id) { return (await api.get(r('faces/' + id))).val(); },
     removeFace(id) { return api.remove(r('faces/' + id)); },
     clearFaces() { return api.remove(r('faces')); },
     onSettings(cb) { api.onValue(r('settings'), (s) => cb({ ...DEFAULTS, ...(s.val() || {}) })); },
@@ -156,21 +162,24 @@ function localStore() {
   const KEY = 'fw-local-' + ROOM, ch = new BroadcastChannel(KEY);
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { faces: {}, settings: {} }; } catch (e) { return { faces: {}, settings: {} }; } };
   const save = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} };
-  const L = { added: [], removed: [], settings: [] };
+  const L = { added: [], removed: [], changed: [], settings: [] };
   const emitSettings = () => { const s = { ...DEFAULTS, ...load().settings }; L.settings.forEach((f) => f(s)); };
   ch.onmessage = (e) => {
     const m = e.data;
     if (m.t === 'add') L.added.forEach((f) => f(m.id, m.v));
     if (m.t === 'del') m.ids.forEach((id) => L.removed.forEach((f) => f(id)));
+    if (m.t === 'chg') L.changed.forEach((f) => f(m.id, m.v));
     if (m.t === 'set') emitSettings();
   };
   const send = (m) => { ch.postMessage(m); ch.onmessage({ data: m }); };   // 다른 탭 + 나 자신
   return {
     kind: 'local',
     onConnected(cb) { cb(true); },
-    onFaces(added, removed) { L.added.push(added); L.removed.push(removed); for (const [id, v] of Object.entries(load().faces).sort((a, b) => a[1].at - b[1].at)) added(id, v); },
+    onFaces(added, removed, changed) { L.added.push(added); L.removed.push(removed); L.changed.push(changed || ((id, v) => { removed(id); added(id, v); })); for (const [id, v] of Object.entries(load().faces).sort((a, b) => a[1].at - b[1].at)) added(id, v); },
     async getFaces() { return load().faces; },
     async addFace(v) { const d = load(), id = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); d.faces[id] = v; save(d); send({ t: 'add', id, v }); return id; },
+    async putFace(id, v) { const d = load(), had = !!d.faces[id]; d.faces[id] = v; save(d); send(had ? { t: 'chg', id, v } : { t: 'add', id, v }); return id; },
+    async getFace(id) { return load().faces[id] || null; },
     async removeFace(id) { const d = load(); delete d.faces[id]; save(d); send({ t: 'del', ids: [id] }); },
     async clearFaces() { const d = load(), ids = Object.keys(d.faces); d.faces = {}; save(d); send({ t: 'del', ids }); },
     onSettings(cb) { L.settings.push(cb); cb({ ...DEFAULTS, ...load().settings }); },

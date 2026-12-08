@@ -79,6 +79,7 @@
   .done{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
   .done h2{font-size:34px;font-weight:900;letter-spacing:-.04em;background:linear-gradient(transparent 62%,var(--yellow) 62% 92%,transparent 92%)}
   .done p{font-size:16px;color:var(--sub)}
+  .done p.once{font-size:13px;max-width:320px;line-height:1.55;word-break:keep-all}
   .done .btn{flex:none;padding:14px 26px;min-height:0;background:var(--ink);color:#fff;box-shadow:none}
 </style>
 </head>
@@ -142,12 +143,13 @@
   <div class="done">
     <h2>고마워요!</h2>
     <p>큰 화면에서 내 얼굴을 찾아보세요<br><small>Thanks for drawing! Find your face on the big screen.</small></p>
-    <button class="btn" onclick="resetAll()">한 번 더 그리기<small>Draw again</small></button>
+    <button class="btn" onclick="resetAll()">다시 그리기 (바꾸기)<small>Redraw · replaces your face</small></button>
+    <p class="once">한 사람당 얼굴 하나예요. 다시 그려서 보내면 방금 보낸 얼굴이 새 그림으로 바뀌어요.<br><small>One face per person. Sending again replaces it.</small></p>
   </div>
 </section>
 
 <script type="module">
-  import { connect, enc, COLORS, COLOR_KO, WIDTHS, colorOf } from './core.js';
+  import { connect, enc, COLORS, COLOR_KO, WIDTHS, colorOf, DEVICE } from './core.js';
 
   const $ = (id) => document.getElementById(id);
   const cv = $('board'), ctx = cv.getContext('2d');
@@ -268,7 +270,7 @@
     if (!store) { $('sendHint').textContent = '아직 연결 중이에요. 잠시 후 다시 눌러 주세요'; return; }
     $('btnOk').disabled = true; $('sendHint').textContent = '보내는 중…';
     try {
-      await store.addFace({ name, msg, at: Date.now(), s: s.map((k) => ({ c: k.c, w: k.w, p: enc(k.p) })) });
+      await store.putFace(DEVICE, { name, msg, at: Date.now(), s: s.map((k) => ({ c: k.c, w: k.w, p: enc(k.p) })) });
       try { localStorage.setItem('fw-name', name); } catch (e) {}
       $('sendHint').textContent = '';
       showScreen('done');
@@ -294,7 +296,11 @@
   window.addEventListener('resize', fitCanvas);
   window.addEventListener('load', fitCanvas);
 
-  try { store = await connect(); }
+  try {
+    store = await connect();
+    // 이미 이 폰으로 보낸 얼굴이 있으면 알려 주기
+    store.getFace(DEVICE).then((v) => { if (v && !$('sendHint').textContent) $('sendHint').textContent = '이미 보낸 얼굴이 있어요. 다시 보내면 새 그림으로 바뀌어요'; }).catch(() => {});
+  }
   catch (e) { $('sendHint').textContent = '인터넷 연결을 확인해 주세요'; }
 </script>
 </body>
