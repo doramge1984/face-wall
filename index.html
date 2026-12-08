@@ -28,10 +28,18 @@ canvas{ position:fixed; inset:0; width:100%; height:100%; display:block }
 
 /* 아래 가운데 QR 배지 (레퍼런스처럼 작게) */
 #qrcard{ left:50%; bottom:2.6vmin; transform:translateX(-50%); display:flex; align-items:center; gap:1.6vmin; background:#fff; border-radius:1.8vmin; padding:1.2vmin 2.2vmin 1.2vmin 1.2vmin; box-shadow:0 0 0 1px var(--line), 0 1.4vmin 4vmin rgba(20,20,24,.12) }
-#qrcard img{ width:16vmin; height:16vmin; image-rendering:pixelated; display:block; cursor:zoom-in }
+#qrcard{ --qs:1 }
+#qrcard img{ width:calc(16vmin * var(--qs)); height:calc(16vmin * var(--qs)); image-rendering:pixelated; display:block; cursor:zoom-in }
 /* 트리 모드: QR 카드를 세로로 세워 트리를 가리지 않게 */
 body.tree #qrcard{ flex-direction:column; align-items:flex-start; gap:1vmin; padding:1.4vmin 1.6vmin 1.6vmin }
-body.tree #qrcard img{ width:18vmin; height:18vmin }
+body.tree #qrcard img{ width:calc(18vmin * var(--qs)); height:calc(18vmin * var(--qs)) }
+#qrcard.placed{ bottom:auto !important; transform:none !important }
+#qrcard.editing{ outline:.4vmin dashed #2F5BD3; outline-offset:.8vmin; cursor:move; user-select:none; touch-action:none }
+#qrcard.editing img{ cursor:move }
+#qrEdit{ position:absolute; top:-6.2vmin; left:50%; transform:translateX(-50%); display:flex; gap:.6vmin; background:#2F5BD3; padding:.6vmin; border-radius:1.4vmin; box-shadow:0 1vmin 3vmin rgba(0,0,0,.2); white-space:nowrap }
+#qrEdit button{ border:0; border-radius:1vmin; background:#fff; color:#141418; font:800 2vmin/1 var(--ko); padding:1vmin 1.6vmin; cursor:pointer }
+#qrEdit button.done{ background:#141418; color:#fff }
+#qrcard:not(.editing) #qrEdit{ display:none }
 body.tree #hostBtn{ position:absolute; right:1.2vmin; bottom:1.2vmin }
 body.tree #qrcard .txt{ padding-right:4.8vmin }
 /* QR 크게 보기 (QR을 누르면 열리고, 아무 데나 누르거나 Esc로 닫혀요) */
@@ -133,6 +141,7 @@ body.tree #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,4
     <span class="how" id="qrHow">QR 찍고 내 얼굴 그리기</span>
     <span id="count">지금까지 <b id="countN">0</b>명</span>
   </div>
+  <div id="qrEdit"><button type="button" id="qrMinus" title="작게">− 작게</button><button type="button" id="qrPlus" title="크게">＋ 크게</button><button type="button" id="qrReset" title="원래 자리">처음대로</button><button type="button" class="done" id="qrDone">완료</button></div>
   <button id="hostBtn" type="button" title="진행자 메뉴" aria-label="진행자 메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></button>
 </aside>
 
@@ -150,6 +159,7 @@ body.tree #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,4
       <p class="hsub">지금 방: <b id="hostRoom"></b></p>
       <div class="row"><button class="hb main" type="button" id="goAdmin">관리 대시보드<small>얼굴 지우기 · 모두 초기화 · 화면 설정</small></button></div>
       <div class="row"><button class="hb" type="button" id="goDraw">그림판 열어 보기<small>참여자 화면 미리 보기</small></button><button class="hb" type="button" id="copyDraw">그림판 주소 복사<small id="copyNote">QR 대신 링크로 보낼 때</small></button></div>
+      <div class="row"><button class="hb" type="button" id="qrMove">QR 카드 옮기기 · 크기 바꾸기<small>끌어서 원하는 자리에 두고, ＋/− 로 크기 조절</small></button></div>
       <div class="roomline">초기화 <span style="font-weight:500">(이 방의 얼굴을 모두 지워요 · 되돌릴 수 없어요)</span>
         <div class="row" id="resetRow" style="margin-top:6px"><button class="hb" type="button" id="resetBtn" style="text-align:center;color:#B42318">이 방 모두 지우기</button></div>
         <div class="row" id="resetAsk" hidden style="margin-top:6px"><button class="hb" type="button" id="resetYes" style="text-align:center;background:#B42318;color:#fff">네, 모두 지우기</button><button class="hb" type="button" id="resetNo" style="text-align:center">그만두기</button></div>
@@ -262,7 +272,7 @@ function drawLights() {
   }
   el.innerHTML = `<svg viewBox="0 0 ${VW} 60"><path d="${wire}" fill="none" stroke="#2f4a35" stroke-width="2"/>${bulbs}</svg>`;
 }
-function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; zones = reserved(); makeFlakes(); drawLights(); treeCap = 0; renderTree(); }
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; zones = reserved(); makeFlakes(); drawLights(); treeCap = 0; renderTree(); if (typeof applyQrPos === 'function' && qrPos) applyQrPos(); }
 addEventListener('resize', resize);
 
 /* =========================================================
@@ -335,73 +345,80 @@ function renderTree() {
   if (!TREE) return;
   treeCv = document.createElement('canvas'); treeCv.width = W * DPR; treeCv.height = H * DPR;
   const c = treeCv.getContext('2d'); c.scale(DPR, DPR);
-  const g = treeGeom(), Ht = g.base - g.top, R = rng(1225);
-  const u = Ht / 700;   // 크기 기준 (화면이 커지면 크레파스 선도 굵게)
-  // 점 목록으로 된 모양 → 경로
-  const path = (pts) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
-  const quad = (out, x0, y0, cx, cy, x1, y1, n) => { for (let i = 1; i <= n; i++) { const t = i / n, m = 1 - t; out.push([m * m * x0 + 2 * m * t * cx + t * t * x1, m * m * y0 + 2 * m * t * cy + t * t * y1]); } };
-  // 크레파스로 칠하기: 모양 안을 비스듬한 선으로 여러 번 문지름
-  function crayonFill(pts, cols, ang, gap, alpha) {
-    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), d = Math.hypot(x1 - x0, y1 - y0);
-    c.save(); path(pts); c.clip(); c.lineCap = 'round';
-    for (let pass = 0; pass < cols.length; pass++) {
-      const a = ang + (pass % 2 ? .35 : -.15) + (R() - .5) * .1, ca = Math.cos(a), sa = Math.sin(a);
-      c.strokeStyle = cols[pass]; c.globalAlpha = alpha;
-      for (let k = -d; k < d; k += gap * (0.7 + R() * .6)) {
-        const mx = (x0 + x1) / 2 - sa * k, my = (y0 + y1) / 2 + ca * k;
-        c.lineWidth = u * (2.2 + R() * 2.6);
-        c.beginPath();
-        const segs = 8;
-        for (let j = 0; j <= segs; j++) { const t = -d / 2 + d * j / segs; c.lineTo(mx + ca * t + (R() - .5) * u * 3, my + sa * t + (R() - .5) * u * 3); }
-        c.stroke();
-      }
+  const g = treeGeom(), Ht = g.base - g.top, R = rng(1225), u = Ht / 700;
+  c.lineCap = c.lineJoin = 'round';
+  // 아이가 그린 듯한 선: 점을 잘게 나누고 천천히 출렁이게
+  function wobblePts(pts, amp, closed) {
+    const out = [], list = closed ? [...pts, pts[0]] : pts;
+    let ph = R() * 6;
+    for (let i = 0; i < list.length - 1; i++) {
+      const [x0, y0] = list[i], [x1, y1] = list[i + 1], n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / (u * 14)));
+      for (let k = 0; k < n; k++) { const t = k / n; ph += .5 + R() * .4; out.push([x0 + (x1 - x0) * t + Math.sin(ph) * amp, y0 + (y1 - y0) * t + Math.cos(ph * 1.3) * amp]); }
     }
-    c.restore(); c.globalAlpha = 1;
+    if (!closed) out.push(list[list.length - 1]);
+    return out;
   }
-  // 크레파스 윤곽선: 살짝 떨리는 선을 두 번
-  function crayonLine(pts, col, w, closed) {
-    c.lineCap = c.lineJoin = 'round'; c.strokeStyle = col;
-    for (let pass = 0; pass < 2; pass++) {
-      c.globalAlpha = pass ? .45 : .75; c.lineWidth = u * w * (pass ? .7 : 1);
-      c.beginPath();
-      const list = closed ? [...pts, pts[0]] : pts;
-      list.forEach(([x, y], i) => { const jx = (R() - .5) * u * 2.4, jy = (R() - .5) * u * 2.4; i ? c.lineTo(x + jx, y + jy) : c.moveTo(x + jx, y + jy); });
-      c.stroke();
+  const stroke = (pts, col, w, a = 1) => { c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.globalAlpha = 1; };
+  const shape = (pts) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
+  // 크레파스로 쓱쓱 칠하기: 지그재그로 왔다 갔다, 선 밖으로 살짝 삐져나감
+  function scribble(pts, col, gap, w, a, over) {
+    const ys = pts.map((p) => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const span = (y) => {   // 그 높이에서 모양의 왼쪽·오른쪽 끝
+      let l = Infinity, r = -Infinity;
+      for (let i = 0; i < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+        if ((ay - y) * (by - y) <= 0 && ay !== by) { const x = ax + (bx - ax) * (y - ay) / (by - ay); l = Math.min(l, x); r = Math.max(r, x); } }
+      return [l, r];
+    };
+    c.save(); c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w; c.beginPath();
+    let first = true, dir = 1;
+    for (let y = y0 + gap * .5; y < y1; y += gap * (.8 + R() * .5)) {
+      const [l, r] = span(y); if (!isFinite(l) || r - l < 2) continue;
+      const a1 = l - (R() < .25 ? R() * over : -R() * over * .6), b1 = r + (R() < .25 ? R() * over : -R() * over * .6);
+      const yy = y + (R() - .5) * gap * .6, slant = gap * .9;
+      if (dir > 0) { first ? c.moveTo(a1, yy) : c.lineTo(a1, yy); c.lineTo(b1, yy + slant); } else { first ? c.moveTo(b1, yy) : c.lineTo(b1, yy); c.lineTo(a1, yy + slant); }
+      first = false; dir = -dir;
     }
-    c.globalAlpha = 1;
+    c.stroke(); c.restore();
   }
-  // 화분 · 줄기
-  const py = g.base + Ht * .045, pw = g.hw * .2, ph = Ht * .075;
-  c.fillStyle = '#F4EDE6';
-  const trunk = [[g.cx - g.hw * .07, g.base - Ht * .04], [g.cx + g.hw * .07, g.base - Ht * .04], [g.cx + g.hw * .075, py + 2], [g.cx - g.hw * .075, py + 2]];
-  path(trunk); c.fillStyle = '#D9C2AB'; c.fill(); crayonFill(trunk, ['#9C6B45', '#B98A60'], .9, u * 5, .55); crayonLine(trunk, '#7A5236', 2.4, true);
-  const pot = [[g.cx - pw, py], [g.cx + pw, py], [g.cx + pw * .8, py + ph], [g.cx - pw * .8, py + ph]];
-  path(pot); c.fillStyle = '#F3D3CC'; c.fill(); crayonFill(pot, ['#D97A6C', '#E9A193'], .5, u * 5, .5); crayonLine(pot, '#B85C50', 2.6, true);
-  // 잎 4단 (아래 단부터) — 은은한 초록
-  const tiers = [[.55, 1], [.35, .77], [.16, .55], [0, .33]];
-  const greens = [['#7FB08A', '#A3C9A8', '#6E9E7B'], ['#86B791', '#A9CDAE', '#73A380'], ['#8DBD97', '#B0D2B4', '#79A985'], ['#93C29C', '#B6D6B9', '#7FAE8A']];
-  tiers.forEach(([a, b], i) => {
-    const ya = g.top + Ht * a - (i === 3 ? 0 : Ht * .02), yb = g.top + Ht * b, hw = g.hw * (b * .9 + .1);
-    const pts = [[g.cx, ya]];
-    quad(pts, g.cx, ya, g.cx + hw * .42, ya + (yb - ya) * .55, g.cx + hw, yb, 14);
-    // 아래쪽은 물결 모양 (뾰족뾰족 잎 끝)
-    const waves = 5 + i;
-    for (let w = 1; w <= waves; w++) { const x = g.cx + hw - 2 * hw * w / waves, xm = x + hw / waves; pts.push([xm, yb + Ht * .028]); pts.push([x, yb]); }
-    quad(pts, g.cx - hw, yb, g.cx - hw * .42, ya + (yb - ya) * .55, g.cx, ya, 14);
-    path(pts); c.fillStyle = ['#C9DFCD', '#CFE3D2', '#D4E7D7', '#DAEBDC'][i]; c.fill();
-    crayonFill(pts, greens[i], -.6, u * 4.2, .5);
-    crayonLine(pts, '#5E8F6C', 2.8, true);
-    // 반짝이 줄 (은은한 금색 점선)
-    c.save(); path(pts); c.clip(); c.setLineDash([u * 2, u * 9]); c.lineCap = 'round';
-    c.strokeStyle = '#D9B66A'; c.globalAlpha = .7; c.lineWidth = u * 3.2;
-    c.beginPath(); c.moveTo(g.cx - hw * .8, yb - (yb - ya) * .28); c.quadraticCurveTo(g.cx, yb + (yb - ya) * .05, g.cx + hw * .8, yb - (yb - ya) * .28); c.stroke();
-    c.restore();
+  // 줄기
+  const tw = g.hw * .13, trunk = [[g.cx - tw, g.base - Ht * .03], [g.cx + tw, g.base - Ht * .03], [g.cx + tw * 1.05, g.base + Ht * .11], [g.cx - tw * 1.05, g.base + Ht * .11]];
+  scribble(trunk, '#A0703F', u * 7, u * 6, .55, u * 6); scribble(trunk, '#8A5A2E', u * 11, u * 4, .4, u * 4);
+  stroke(wobblePts(trunk, u * 1.6, true), '#6E4423', u * 4.5, .85);
+  // 땅 (풀밭 한 줄)
+  const ground = []; for (let x = g.cx - g.hw * .6; x <= g.cx + g.hw * .6; x += u * 18) ground.push([x, g.base + Ht * .11 + (R() - .5) * u * 4]);
+  stroke(wobblePts(ground, u * 1.5, false), '#8FBF7F', u * 5, .7);
+  // 3단 삼각형 (아래부터) — 아이 그림처럼 뾰족한 지그재그 아래 끝
+  const tiers = [[.52, 1, 1], [.26, .74, .8], [0, .46, .58]];
+  tiers.forEach(([a, b, wf], i) => {
+    const ya = g.top + Ht * a, yb = g.top + Ht * b, hw = g.hw * wf;
+    const pts = [[g.cx + (R() - .5) * u * 6, ya], [g.cx + hw, yb]];
+    const teeth = 5 + i * 2;
+    for (let k = 1; k <= teeth; k++) { const x = g.cx + hw - 2 * hw * k / teeth; pts.push([x + hw / teeth, yb - Ht * .035 * (.6 + R() * .5)]); pts.push([x, yb + (R() - .5) * u * 6]); }
+    shape(pts); c.fillStyle = '#E3F0DC'; c.fill();
+    scribble(pts, '#7CC17A', u * 8, u * 7, .5, u * 10);
+    scribble(pts, '#5FAE6B', u * 15, u * 5, .35, u * 8);
+    stroke(wobblePts(pts, u * 2.2, true), '#3F8A52', u * 5, .85);
+    stroke(wobblePts(pts, u * 3, true), '#3F8A52', u * 2.2, .35);
+    // 반짝이 줄 (알록달록 지그재그)
+    const zz = [], y0 = ya + (yb - ya) * .55, hw0 = hw * ((y0 - ya) / (yb - ya)) * .85;
+    for (let k = 0; k <= 10; k++) zz.push([g.cx - hw0 + 2 * hw0 * k / 10, y0 + (k % 2 ? u * 9 : -u * 4) + (k / 10) * (yb - ya) * .18]);
+    stroke(wobblePts(zz, u * 1.2, false), ['#F2B84B', '#E97A7A', '#7EA8E8'][i], u * 4, .6);
   });
-  // 꼭대기 별
-  const sr = Ht * .06, sy = g.top - sr * .25, star = [];
-  for (let i = 0; i < 10; i++) { const r = i % 2 ? sr * .46 : sr, an = -Math.PI / 2 + i * Math.PI / 5; star.push([g.cx + Math.cos(an) * r, sy + Math.sin(an) * r]); }
-  path(star); c.fillStyle = '#FAEBC0'; c.fill(); crayonFill(star, ['#F2D27A', '#F7E3A3'], .3, u * 3.4, .7); crayonLine(star, '#D9AE4A', 2.6, true);
+  // 콕콕 찍은 점 장식
+  for (let k = 0; k < 26; k++) {
+    const t = .1 + R() * .85, y = g.top + Ht * t, hwy = g.hw * t * .8, x = g.cx + (R() * 2 - 1) * hwy;
+    c.globalAlpha = .6; c.fillStyle = ['#E96B6B', '#F2C14E', '#6E9BE8', '#F29BC1', '#FFFFFF'][k % 5];
+    c.beginPath(); c.arc(x, y, u * (3 + R() * 3), 0, 6.283); c.fill();
+  }
+  c.globalAlpha = 1;
+  // 큼직한 별
+  const sr = Ht * .085, sy = g.top - sr * .35, star = [];
+  for (let i = 0; i < 10; i++) { const r = (i % 2 ? sr * .5 : sr) * (.9 + R() * .2), an = -Math.PI / 2 + i * Math.PI / 5 + (R() - .5) * .08; star.push([g.cx + Math.cos(an) * r, sy + Math.sin(an) * r]); }
+  shape(star); c.fillStyle = '#FFF3C4'; c.fill();
+  scribble(star, '#F7CF4A', u * 6, u * 6, .7, u * 5);
+  stroke(wobblePts(star, u * 1.6, true), '#E59B2E', u * 4.5, .9);
+  // 별 반짝 선
+  for (const an of [-2.6, -.55, 3.4]) stroke([[g.cx + Math.cos(an) * sr * 1.2, sy + Math.sin(an) * sr * 1.2], [g.cx + Math.cos(an) * sr * 1.5, sy + Math.sin(an) * sr * 1.5]], '#F2B84B', u * 3.5, .8);
 }
 // 오너먼트 색: 크레파스 톤 (테두리 색, 안쪽 아주 옅은 색)
 const ORN = [['#D9534F', '#FBEDEC'], ['#E0A93B', '#FCF4E2'], ['#5B8DD6', '#EAF1FB'], ['#9B7BD4', '#F2EEFA'], ['#E57BA8', '#FCEEF4'], ['#4FA37A', '#E9F5EE'], ['#A9B1BC', '#F4F5F7']];
@@ -659,6 +676,7 @@ function counts() { $('empty').hidden = faces.length > 0; $('countN').textConten
 function applySettings(s) {
   settings = s;
   if (!URL_THEME && s.theme) setTheme(s.theme);
+  if (!$('qrcard').classList.contains('editing')) { qrPos = s.qr || null; requestAnimationFrame(applyQrPos); }
   $('tEyebrow').textContent = s.eyebrow; $('t1').textContent = s.title1; $('t2').textContent = s.title2; $('tSub').textContent = s.sub;
   document.body.classList.toggle('notitle', !s.showTitle);
   $('qrcard').classList.toggle('closed', s.open === false);
@@ -709,6 +727,41 @@ function openHost() {
   if (!ok) setTimeout(() => $('hostPw').focus(), 50);
 }
 $('hostBtn').onclick = openHost;
+/* ---------- QR 카드 옮기기 · 크기 (진행자만, 방마다 저장) ---------- */
+let qrPos = null;   // { x, y, s } — x·y는 화면 비율(0~1), s는 크기 배율
+function applyQrPos() {
+  const el = $('qrcard'), p = qrPos;
+  el.style.setProperty('--qs', p && p.s ? p.s : 1);
+  if (p && p.x != null) {
+    el.classList.add('placed');
+    const r = el.getBoundingClientRect();
+    el.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, p.x * innerWidth)) + 'px';
+    el.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, p.y * innerHeight)) + 'px';
+  } else { el.classList.remove('placed'); el.style.left = ''; el.style.top = ''; }
+  requestAnimationFrame(() => { zones = reserved(); });
+}
+function saveQrPos() { if (store) store.setSettings({ qr: qrPos }).catch(() => {}); }
+$('qrMove').onclick = () => { $('host').hidden = true; $('qrcard').classList.add('editing'); };
+$('qrDone').onclick = (e) => { e.stopPropagation(); $('qrcard').classList.remove('editing'); saveQrPos(); };
+const bumpQr = (d) => { qrPos = { ...(qrPos || {}), s: Math.max(.6, Math.min(3, +((qrPos && qrPos.s) || 1) + d)) }; applyQrPos(); };
+$('qrPlus').onclick = (e) => { e.stopPropagation(); bumpQr(.15); };
+$('qrMinus').onclick = (e) => { e.stopPropagation(); bumpQr(-.15); };
+$('qrReset').onclick = (e) => { e.stopPropagation(); qrPos = null; applyQrPos(); };
+{
+  let drag = null;
+  $('qrcard').addEventListener('pointerdown', (e) => {
+    if (!$('qrcard').classList.contains('editing') || e.target.closest('#qrEdit')) return;
+    e.preventDefault(); e.stopPropagation();
+    const r = $('qrcard').getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; $('qrcard').setPointerCapture(e.pointerId);
+  });
+  $('qrcard').addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    qrPos = { ...(qrPos || {}), x: (e.clientX - drag.dx) / innerWidth, y: (e.clientY - drag.dy) / innerHeight }; applyQrPos();
+  });
+  const end = () => { drag = null; };
+  $('qrcard').addEventListener('pointerup', end); $('qrcard').addEventListener('pointercancel', end);
+}
 const askReset = (on) => { $('resetRow').hidden = on; $('resetAsk').hidden = !on; };
 $('resetBtn').onclick = () => { if (isHost()) { askReset(true); $('resetNote').textContent = ''; } };
 $('resetNo').onclick = () => askReset(false);
@@ -723,7 +776,7 @@ $('resetYes').onclick = async () => {
   askReset(false);
 };
 const toggleBig = (on) => { $('bigqr').hidden = !on; };
-$('qr').addEventListener('click', () => toggleBig(true));
+$('qr').addEventListener('click', () => { if (!$('qrcard').classList.contains('editing')) toggleBig(true); });
 $('bigqr').addEventListener('click', () => toggleBig(false));
 for (const [k, T] of Object.entries(THEMES)) {
   const b = document.createElement('button'); b.type = 'button'; b.dataset.t = k; b.innerHTML = `${T.label}<small>${T.note}</small>`;
