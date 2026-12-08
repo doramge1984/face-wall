@@ -6,13 +6,13 @@
    ========================================================= */
 // ▼▼▼ 여기에 내 Firebase 설정값을 붙여 넣으세요 (Firebase 콘솔 → 프로젝트 설정 → 내 앱 → SDK 설정 및 구성) ▼▼▼
 export const FB = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: "",
+  apiKey: "AIzaSyBgctclLch_KomPSZAO_O5uV3lwhRqE5uM",
+  authDomain: "face-tree.firebaseapp.com",
+  databaseURL: "https://face-tree-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "face-tree",
+  storageBucket: "face-tree.firebasestorage.app",
+  messagingSenderId: "595846227889",
+  appId: "1:595846227889:web:d1d0de3e0dbff731dd3f90",
 };
 // ▲▲▲ 비어 있으면 자동으로 연습 모드(한 브라우저 안에서만)로 돌아가요 ▲▲▲
 
