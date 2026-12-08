@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "rolling": {
+      "facewall": {
+        "$room": {
+          ".read": true,
+          "faces": {
+            "$id": {
+              ".write": true,
+              ".validate": "newData.hasChildren(['s','at']) || !newData.exists()"
+            }
+          },
+          "settings": { ".write": true }
+        }
+      }
+    },
+    ".read": false,
+    ".write": false
+  }
+}
