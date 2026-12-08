@@ -65,6 +65,8 @@ body.xmas #qrcard .en{ color:var(--xred); letter-spacing:.06em; text-transform:u
 #xbadge{ position:absolute; top:-2.6vmin; right:-1.6vmin; width:5.4vmin; height:5.4vmin; transform:rotate(14deg); filter:drop-shadow(0 .4vmin .6vmin rgba(0,0,0,.15)) }
 body:not(.xmas) #xbadge, body:not(.xmas) #lights{ display:none }
 body.xmas #empty b{ color:var(--xgreen) }
+body.xmas #qrcard{ left:3vmin; transform:none }
+body.xmas #empty{ top:40%; background:rgba(255,255,255,.92); padding:2vmin 3.4vmin; border-radius:2vmin; box-shadow:0 1vmin 3vmin rgba(20,20,24,.12) }
 body.xmas #empty b em{ font-style:normal; color:var(--xred) }
 body.xmas #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,46,.28) 72% 94%, transparent 94%) }
 
@@ -125,6 +127,7 @@ function paintBackground(now) {
   for (let x = 0; x <= W; x += W / 12) ctx.lineTo(x, H - H * .035 - Math.sin(x / W * 9 + 1) * H * .012);
   ctx.lineTo(W, H); ctx.fill();
   ctx.strokeStyle = 'rgba(160,180,205,.25)'; ctx.lineWidth = 1; ctx.stroke();
+  if (treeCv) ctx.drawImage(treeCv, 0, 0, W, H);
   const dt = Math.min(.05, (now - lastT) / 1000 || 0); lastT = now;
   if (!snowOn) return;
   for (const f of flakes) {
@@ -152,7 +155,7 @@ if (XMAS) {
   document.body.classList.add('xmas');
   document.title = '우리 얼굴 트리 · Merry Christmas';
 }
-function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; zones = reserved(); makeFlakes(); drawLights(); }
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; zones = reserved(); makeFlakes(); drawLights(); treeCap = 0; renderTree(); }
 addEventListener('resize', resize);
 
 /* =========================================================
@@ -175,7 +178,7 @@ function makeFace(id, v, arriving) {
   const order = [...strokes.filter((k) => !isLine(k.c)), ...strokes.filter((k) => isLine(k.c))];
   return {
     id, name: (v.name || '').slice(0, 8), msg: (v.msg || '').slice(0, 12), strokes, order, box, frames,
-    phase: R() * 10, speed: .7 + R() * .6, rot: (R() - .5) * .3, scale: .9 + R() * .2,
+    phase: R() * 10, speed: .7 + R() * .6, rot: (R() - .5) * .3, scale: TREE ? 1 : .9 + R() * .2, rim: RIMS[h % RIMS.length],
     x: W * (.1 + R() * .8), y: H * (.1 + R() * .8), s: 0, arriving, lean: 0, bw: 0, bh: 0,
   };
 }
@@ -192,7 +195,85 @@ function reserved() {
   }
   return out;
 }
+/* =========================================================
+   우리 얼굴 트리 — 겨울 테마에서는 큰 트리를 그리고, 얼굴을 동그란 오너먼트로 매달아요
+   ========================================================= */
+const TREE = XMAS;
+const RIMS = ['#C8102E', '#E8B54A', '#C3CAD4', '#2F5BD3', '#C8102E', '#E8B54A'];
+const CAPS = [12, 20, 30, 45, 60, 80, 110, 150, 200];
+let treeCv = null, treeCap = 0, treeSlots = [], treeS = 0;
+function treeGeom() {
+  const top = H * .13, base = H * .84, hw = Math.min(W * .36, (base - top) * .62);
+  return { cx: W / 2, top, base, hw };
+}
+function layoutTree(cap) {
+  const g = treeGeom(), Ht = g.base - g.top;
+  for (let s = Ht / 3.2; s > 6; s *= .95) {
+    const slots = [];
+    for (let y = g.top + s * 1.25; y <= g.base - s * .45; y += s * 1.12) {
+      const w = 2 * g.hw * ((y - g.top) / Ht) * .86 - s;
+      if (w < 0) { slots.push({ x: g.cx, y }); continue; }
+      const k = Math.floor(w / (s * 1.15)) + 1;
+      for (let i = 0; i < k; i++) slots.push({ x: k === 1 ? g.cx : g.cx - w / 2 + w * i / (k - 1), y });
+    }
+    if (slots.length >= cap) {
+      // 위에서부터 채우되 줄 안에서는 섞어서, 트리 전체에 고르게 달리게
+      const R = rng(20251225);
+      for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+      treeSlots = slots; treeS = s; treeCap = cap; return;
+    }
+  }
+}
+function renderTree() {
+  if (!TREE) return;
+  treeCv = document.createElement('canvas'); treeCv.width = W * DPR; treeCv.height = H * DPR;
+  const c = treeCv.getContext('2d'); c.scale(DPR, DPR);
+  const g = treeGeom(), Ht = g.base - g.top;
+  // 줄기
+  c.fillStyle = '#7A4B26'; c.beginPath(); c.roundRect(g.cx - g.hw * .1, g.base - Ht * .03, g.hw * .2, Ht * .1, 6); c.fill();
+  // 화분
+  c.fillStyle = '#C8102E'; c.beginPath();
+  const py = g.base + Ht * .055, pw = g.hw * .28;
+  c.moveTo(g.cx - pw, py); c.lineTo(g.cx + pw, py); c.lineTo(g.cx + pw * .78, py + Ht * .075); c.lineTo(g.cx - pw * .78, py + Ht * .075); c.closePath(); c.fill();
+  c.fillStyle = '#E8B54A'; c.fillRect(g.cx - pw, py, pw * 2, Ht * .014);
+  // 잎 4단 (아래 단부터)
+  const tiers = [[.56, 1], [.36, .78], [.17, .56], [0, .34]];
+  tiers.forEach(([a, b], i) => {
+    const ya = g.top + Ht * a, yb = g.top + Ht * b, hw = g.hw * b * 1.02;
+    const gr = c.createLinearGradient(g.cx - hw, 0, g.cx + hw, 0);
+    gr.addColorStop(0, '#1C5E38'); gr.addColorStop(.5, '#2E8B57'); gr.addColorStop(1, '#1C5E38');
+    c.fillStyle = gr; c.beginPath(); c.moveTo(g.cx, ya - (i === 3 ? 0 : Ht * .02));
+    c.quadraticCurveTo(g.cx + hw * .45, ya + (yb - ya) * .55, g.cx + hw, yb);
+    c.quadraticCurveTo(g.cx, yb + Ht * .05, g.cx - hw, yb);
+    c.quadraticCurveTo(g.cx - hw * .45, ya + (yb - ya) * .55, g.cx, ya - (i === 3 ? 0 : Ht * .02));
+    c.fill();
+    // 금색 줄 장식
+    c.strokeStyle = 'rgba(232,181,74,.75)'; c.lineWidth = Math.max(1.5, Ht * .004); c.setLineDash([Ht * .006, Ht * .012]);
+    c.beginPath(); c.moveTo(g.cx - hw * .82, yb - (yb - ya) * .22); c.quadraticCurveTo(g.cx, yb + (yb - ya) * .02, g.cx + hw * .82, yb - (yb - ya) * .22); c.stroke(); c.setLineDash([]);
+  });
+  // 꼭대기 별
+  const sr = Ht * .055, sy = g.top - sr * .2;
+  c.fillStyle = '#F2C94C'; c.strokeStyle = '#D9A12B'; c.lineWidth = 2; c.beginPath();
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? sr * .45 : sr, an = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(g.cx + Math.cos(an) * r, sy + Math.sin(an) * r); }
+  c.closePath(); c.fill(); c.stroke();
+}
+function drawOrnament(f, now, t, wiggle) {
+  const r = f.s / 2, sw = Math.sin(t * f.speed + f.phase) * .07 + wiggle;
+  ctx.save(); ctx.translate(f.x, f.y - r * 1.3); ctx.rotate(sw); ctx.translate(0, r * 1.3);
+  ctx.strokeStyle = 'rgba(232,181,74,.9)'; ctx.lineWidth = Math.max(1, r * .05);
+  ctx.beginPath(); ctx.moveTo(0, -r * 1.3); ctx.lineTo(0, -r * 1.05); ctx.stroke();
+  ctx.fillStyle = '#D9A93A'; ctx.beginPath(); ctx.roundRect(-r * .2, -r * 1.12, r * .4, r * .2, r * .05); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r * .96, 0, 6.2832); ctx.clip();
+  ctx.drawImage(f.frames[Math.floor(now / 170 + f.phase * 3) % FRAMES], -r * .86, -r * .86, r * 1.72, r * 1.72);
+  ctx.restore();
+  const lw = Math.max(2, r * .11); ctx.lineWidth = lw; ctx.strokeStyle = f.rim;
+  ctx.beginPath(); ctx.arc(0, 0, r - lw / 2, 0, 6.2832); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(-r * .45, -r * .5, r * .16, r * .09, -.7, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
 function faceSize() {   // 설정 크기, 단 사람이 많아 화면에 다 안 들어가면 그만큼만 작게
+  if (TREE) { const n = faces.length; let cap = CAPS.find((c) => c >= n) || n; if (cap !== treeCap || !treeS) layoutTree(cap); return treeS * .9; }
   const short = Math.min(W, H), n = Math.max(1, faces.filter((f) => !f.arriving).length);
   const want = short * (SIZE[settings.size] || SIZE.s);
   const fit = Math.sqrt(W * H * .42 / n);
@@ -312,7 +393,10 @@ function frame(now) {
   const st = spot ? spotState(now, S) : null;
   const base = faceSize();
   for (const f of faces) { if (!f.arriving) { f.s += (base * f.scale - f.s) * .08; measureBubble(f); } }
-  settle(st ? { x: cx, y: cy, r: st.r } : null);
+  if (TREE) {
+    let i = 0;
+    for (const f of faces) { const sl = treeSlots[i++]; if (!sl || f.arriving) continue; f.x += (sl.x - f.x) * .07; f.y += (sl.y - f.y) * .07; }
+  } else settle(st ? { x: cx, y: cy, r: st.r } : null);
   for (const f of faces) {
     if (f.arriving || f.s < 2) continue;
     let look = 0;
@@ -324,13 +408,16 @@ function frame(now) {
     const bob = Math.sin(t * f.speed * 1.5 + f.phase) * f.s * .03 * (1 - look * .8);
     const hop = look ? -Math.abs(Math.sin(t * 9 + f.phase)) * f.s * .05 * look : 0;   // 놀라서 콩콩
     const sway = Math.sin(t * f.speed + f.phase) * .05 * (1 - look);
+    if (TREE) { drawOrnament(f, now, t, look ? Math.sin(t * 8 + f.phase) * .12 * look : 0); continue; }
     ctx.save(); ctx.translate(f.x, f.y + bob + hop); ctx.rotate(f.rot * .5 + sway + f.lean);
     ctx.drawImage(f.frames[Math.floor(now / 170 + f.phase * 3) % FRAMES], -f.s / 2, -f.s / 2, f.s, f.s);
     ctx.restore();
   }
   // 말풍선은 얼굴을 다 그린 뒤 맨 위에 (가려지지 않게)
   // 2초마다 이름 ↔ 기분을 번갈아 보여줌 (얼굴마다 시작 시점이 달라서 한꺼번에 바뀌지 않음)
-  for (const f of faces) if (!f.arriving && f.bw && f.s > 2) {
+  const talkGroups = TREE ? Math.max(1, Math.ceil(faces.length / 4)) : 1;
+  let fi = -1;
+  for (const f of faces) if ((++fi, !f.arriving && f.bw && f.s > 2) && (talkGroups === 1 || (fi + Math.floor(now / 3000)) % talkGroups === 0)) {
     const showName = !f.msg || (Math.floor(now / 2000 + f.phase) % 2 === 1);
     bubble(f.x, f.y - f.s / 2 - bubbleFont(f.s) * .3 + Math.sin(t * f.speed * 1.5 + f.phase) * f.s * .03, showName ? (f.name || '누군가') : f.msg, bubbleFont(f.s));
   }
