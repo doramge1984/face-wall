@@ -46,6 +46,14 @@ body.tree #qrcard img{ width:calc(18vmin * var(--qs)); height:calc(18vmin * var(
 #qrcard.dragging{ cursor:grabbing; outline:.4vmin dashed #2F5BD3; outline-offset:.8vmin }
 #qrEdit::after{ content:''; position:absolute; left:0; right:0; top:100%; height:3vmin }
 body.tree #hostBtn{ position:absolute; right:1.2vmin; bottom:1.2vmin }
+#musBtn{ align-self:start; margin-left:.6vmin; width:4.2vmin; height:4.2vmin; border-radius:50%; border:0; background:#F3F1EC; color:var(--ink); cursor:pointer; display:grid; place-items:center; padding:0 }
+#musBtn:hover{ background:#E7E4DC }
+#musBtn svg{ width:2.2vmin; height:2.2vmin; grid-area:1/1 }
+#musBtn .no, #musBtn.off .on{ display:none } #musBtn.off .no{ display:block }
+#musBtn.off{ color:#A0A3AC }
+#musBtn.wait{ animation:musWait 1.4s ease-in-out infinite }
+@keyframes musWait{ 50%{ box-shadow:0 0 0 .6vmin rgba(232,181,74,.45) } }
+body.tree #musBtn{ position:absolute; right:1.2vmin; bottom:6vmin }
 body.tree #qrcard .txt{ padding-right:4.8vmin }
 /* QR 크게 보기 (QR을 누르면 열리고, 아무 데나 누르거나 Esc로 닫혀요) */
 #bigqr{ position:fixed; inset:0; z-index:15; background:rgba(255,255,255,.94); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2.4vmin; cursor:zoom-out; font-family:var(--ko) }
@@ -113,7 +121,7 @@ body.winter #qrcard{ border-top:.7vmin solid #8FB3D9 }
 body.winter #qrcard .brand{ color:#2B4C7E }
 body.winter #qrcard .en{ color:#5C86B8; letter-spacing:.06em; text-transform:uppercase }
 body.winter #empty b{ color:#2B4C7E }
-#host .themes{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:6px }
+#host .themes{ display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:6px }
 #host .themes button{ padding:12px 6px; border:0; border-radius:12px; cursor:pointer; background:#F3F1EC; font:700 14px var(--ko); color:var(--ink) }
 #host .themes button small{ display:block; font:500 11px var(--ko); color:var(--sub); margin-top:2px }
 #host .themes button.on{ background:var(--ink); color:#fff }
@@ -123,7 +131,16 @@ body.tree #qrcard{ left:3vmin; transform:none }
 body.tree #empty{ top:40%; background:rgba(255,255,255,.92); padding:2vmin 3.4vmin; border-radius:2vmin; box-shadow:0 1vmin 3vmin rgba(20,20,24,.12) }
 body.tree #empty b em{ font-style:normal; color:var(--xred) }
 body.tree #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,46,.28) 72% 94%, transparent 94%) }
-
+/* ===== 크리스마스 트리(밤) — 큰 무대 화면용 ===== */
+body.night{ background:#0B1430 }
+body.night #qrcard{ box-shadow:0 0 0 1px rgba(255,255,255,.2), 0 0 5vmin rgba(255,214,120,.35), 0 1.4vmin 4vmin rgba(0,0,0,.4); border-top-color:#E8B54A }
+body.night #empty{ background:rgba(255,255,255,.95); box-shadow:0 0 6vmin rgba(255,214,120,.35) }
+body.night #copy{ color:#5A6B96 }
+body.night #copy:hover{ color:#141418; background:rgba(255,255,255,.5) }
+body.night #help{ background:rgba(255,255,255,.95) }
+body.night #bigqr{ background:rgba(6,11,30,.94) }
+body.night #bigqr b{ color:#fff } body.night #bigqr span{ color:#C9D3EA }
+body.night #bigqr img{ box-shadow:0 0 0 1.4vmin #fff, 0 0 8vmin rgba(255,214,120,.5) }
 </style>
 </head>
 <body class="notitle">
@@ -148,6 +165,7 @@ body.tree #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,4
     <span id="count">지금까지 <b id="countN">0</b>명</span>
   </div>
   <div id="qrEdit"><button type="button" id="qrMinus" title="작게">− 작게</button><button type="button" id="qrPlus" title="크게">＋ 크게</button><button type="button" id="qrReset" title="원래 자리">처음대로</button></div>
+  <button id="musBtn" type="button" title="배경음악 켜기/끄기 (M)" aria-label="배경음악 켜기/끄기"><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><svg class="no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M3 3l18 18"/></svg></button>
   <button id="hostBtn" type="button" title="진행자 메뉴" aria-label="진행자 메뉴"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></button>
 </aside>
 
@@ -183,6 +201,7 @@ body.tree #title h1 u{ background:linear-gradient(transparent 72%, rgba(200,16,4
       <div class="roomline">화면 모드 <span style="font-weight:500">(이 방의 큰 화면에 바로 적용돼요)</span>
         <div class="themes" id="themeBtns"></div>
       </div>
+      <div class="row" style="margin-top:10px"><button class="hb" type="button" id="musHost">🎵 배경음악 켜짐<small>누르면 꺼져요 · M 키</small></button><button class="hb" type="button" id="sndBtn">🔔 효과음 켜짐<small>누르면 꺼져요</small></button></div>
       <div class="roomline">다른 방으로 바꾸기 (영문·숫자, 예: class1)
         <form id="roomForm" class="row" style="margin-top:0"><input id="roomIn" maxlength="24" autocomplete="off" placeholder="방 이름"><button class="hb" type="submit" style="flex:0 0 auto;text-align:center">이동</button></form>
       </div>
@@ -207,19 +226,22 @@ let W = 0, H = 0, DPR = 1, store = null;
 const THEMES = {
   tree:   { label: '크리스마스 트리', note: '얼굴이 오너먼트로', brand: '우리 얼굴 트리', en: 'Merry Christmas', snow: true, crystal: false, tree: true,
             empty: '첫 번째 <em>크리스마스</em> 얼굴을 기다리고 있어요', title: '우리 얼굴 트리 · Merry Christmas' },
+  night:  { label: '크리스마스 트리(밤)', note: '큰 무대 화면용', brand: '우리 얼굴 트리', en: 'Merry Christmas', snow: true, crystal: false, tree: true, night: true,
+            empty: '첫 번째 <em>크리스마스</em> 얼굴을 기다리고 있어요', title: '우리 얼굴 트리 · Silent Night' },
   winter: { label: '눈꽃', note: '겨울 내내', brand: 'FACE WALL', en: 'Happy Winter', snow: true, crystal: true, tree: false,
             empty: '첫 번째 얼굴을 기다리고 있어요', title: 'FACE WALL · Happy Winter' },
   plain:  { label: '일반', note: '언제나', brand: 'FACE WALL', en: 'draw your face', snow: false, confetti: true, crystal: false, tree: false,
             empty: '첫 번째 얼굴을 기다리고 있어요', title: 'FACE WALL · 큰 화면' },
 };
 const URL_THEME = THEMES[new URLSearchParams(location.search).get('theme')] ? new URLSearchParams(location.search).get('theme') : null;
-let THEME = null, XMAS = false, TREE = false, snowOn = false, flakes = [];
+let THEME = null, XMAS = false, TREE = false, NIGHT = false, snowOn = false, flakes = [];
 function setTheme(name) {
   name = THEMES[name] ? name : 'tree';
   if (name === THEME) return;
   THEME = name; const T = THEMES[name];
-  XMAS = T.snow; TREE = T.tree; snowOn = T.snow || !!T.confetti;
+  XMAS = T.snow; TREE = T.tree; NIGHT = !!T.night; snowOn = T.snow || !!T.confetti;
   for (const k of Object.keys(THEMES)) document.body.classList.toggle(k, k === name);
+  document.body.classList.toggle('tree', TREE); document.body.classList.toggle('night', NIGHT);
   document.body.classList.toggle('xmas', XMAS);
   $('qrBrand').textContent = T.brand; $('qrEn').textContent = T.en; $('emptyB').innerHTML = T.empty; document.title = T.title;
   for (const f of faces) f.scale = TREE ? 1 : f.scale0;
@@ -240,6 +262,7 @@ let lastT = 0;
 function paintBackground(now) {
   const dt = Math.min(.05, (now - lastT) / 1000 || 0); lastT = now;
   if (!XMAS) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H); if (snowOn) drawFall(dt); return; }
+  if (NIGHT) { paintNight(now); if (treeCv) ctx.drawImage(treeCv, 0, 0, W, H); if (snowOn) drawFall(dt); return; }
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#F3F6FA'); g.addColorStop(.55, '#FFFFFF'); g.addColorStop(1, '#FFF8F0');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -251,11 +274,47 @@ function paintBackground(now) {
   if (treeCv) ctx.drawImage(treeCv, 0, 0, W, H);
   if (snowOn) drawFall(dt);
 }
+/* ---------- 밤 모드: 남색 밤하늘 · 반짝이는 별 · 달빛 · 눈 덮인 언덕 ---------- */
+let nightBg = null, stars = [];
+function makeNightBg() {
+  nightBg = document.createElement('canvas'); nightBg.width = W * DPR; nightBg.height = H * DPR;
+  const c = nightBg.getContext('2d'); c.scale(DPR, DPR);
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#060B1E'); g.addColorStop(.45, '#0E1A3D'); g.addColorStop(.8, '#1A2B5C'); g.addColorStop(1, '#22356B');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // 트리 뒤 은은한 달빛
+  const gx = W / 2, gy = H * .5, gr = Math.max(W, H) * .55;
+  const m = c.createRadialGradient(gx, gy, 0, gx, gy, gr);
+  m.addColorStop(0, 'rgba(120,150,230,.28)'); m.addColorStop(.5, 'rgba(80,110,200,.10)'); m.addColorStop(1, 'rgba(60,90,180,0)');
+  c.fillStyle = m; c.fillRect(0, 0, W, H);
+  // 눈 덮인 언덕 두 겹
+  const hill = (base, amp, f, ph, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, H);
+    for (let x = 0; x <= W + 10; x += W / 60) c.lineTo(x, H - base - Math.sin(x / W * f + ph) * amp); c.lineTo(W, H); c.fill(); };
+  hill(H * .075, H * .02, 5, 1.2, '#2C4380');
+  hill(H * .04, H * .014, 8, 2.6, '#DCE6F7');
+  const lg = c.createLinearGradient(0, H * .9, 0, H); lg.addColorStop(0, 'rgba(160,190,240,0)'); lg.addColorStop(1, 'rgba(120,150,220,.35)');
+  c.fillStyle = lg; c.fillRect(0, H * .9, W, H * .1);
+  const n = Math.round(W * H / 6000);
+  stars = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H * .8, r: (.4 + Math.random() * 1.3) * Math.max(1, Math.min(W, H) / 1000), ph: Math.random() * 6.28, sp: .6 + Math.random() * 2.2, warm: Math.random() < .15 }));
+}
+function paintNight(now) {
+  if (!nightBg || nightBg.width !== Math.round(W * DPR)) makeNightBg();
+  ctx.drawImage(nightBg, 0, 0, W, H);
+  const t = now / 1000;
+  for (const s of stars) {
+    const a = .25 + .75 * Math.pow(.5 + .5 * Math.sin(t * s.sp + s.ph), 2);
+    ctx.globalAlpha = a; ctx.fillStyle = s.warm ? '#FFE7A8' : '#FFFFFF';
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+    if (s.r > 1.3 && a > .8) sparkle(s.x, s.y, s.r * 4, (a - .8) * 3, '#FFFFFF');
+  }
+  ctx.globalAlpha = 1;
+}
 function drawFall(dt) {
   for (const f of flakes) {
     f.y += f.vy * dt; f.sway += dt * f.sw; f.x += Math.sin(f.sway) * 12 * dt;
     if (f.y > H + 6) Object.assign(f, newFlake(false));
-    ctx.globalAlpha = f.a; ctx.fillStyle = ctx.strokeStyle = '#B9CCE0';
+    ctx.globalAlpha = f.a; ctx.fillStyle = ctx.strokeStyle = NIGHT ? '#FFFFFF' : '#B9CCE0';
+    if (NIGHT && f.r > 4) { const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 3); gr.addColorStop(0, 'rgba(200,220,255,.35)'); gr.addColorStop(1, 'rgba(200,220,255,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 3, 0, 6.283); ctx.fill(); ctx.fillStyle = '#FFFFFF'; }
     if (f.crystal) {   // 눈꽃 결정 (여섯 갈래)
       const L = f.r * 3.2; f.rot += dt * .3; ctx.lineWidth = Math.max(1, f.r * .45); ctx.lineCap = 'round';
       ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.beginPath();
@@ -287,18 +346,20 @@ function drawLights() {
   }
   el.innerHTML = `<svg viewBox="0 0 ${VW} 60"><path d="${wire}" fill="none" stroke="#2f4a35" stroke-width="2"/>${bulbs}</svg>`;
 }
-function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; zones = reserved(); makeFlakes(); drawLights(); treeCap = 0; renderTree(); if (typeof applyQrPos === 'function' && qrPos) applyQrPos(); }
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; nightBg = null; zones = reserved(); makeFlakes(); drawLights(); treeCap = 0; renderTree(); if (typeof applyQrPos === 'function' && qrPos) applyQrPos(); }
 addEventListener('resize', resize);
 
 /* =========================================================
    얼굴 하나 = 손떨림 그림 3장(번갈아 보여 줌) + 위치·크기
    ========================================================= */
-const FRAMES = 3, RES = 260;
+const FRAMES = 3;
+let RES = 260;   // 얼굴 그림 해상도 — 큰 화면(4K)에서는 더 선명하게
 const faces = [], byId = new Map();
 let settings = { max: 80, size: 's' }, total = 0, zones = [];
 const SIZE = { xs: .1, s: .135, m: .195, l: .27 };   // 화면 짧은 변 대비 얼굴 크기
 
 function makeFace(id, v, arriving) {
+  RES = Math.round(Math.max(260, Math.min(400, Math.min(W, H) * DPR * .19)));
   const strokes = unpack(v.s), box = bbox(strokes), h = hash(id), R = rng(h);
   const frames = [];
   for (let i = 0; i < FRAMES; i++) {
@@ -362,6 +423,12 @@ function renderTree() {
   const c = treeCv.getContext('2d'); c.scale(DPR, DPR);
   const g = treeGeom(), Ht = g.base - g.top, R = rng(1225), u = Ht / 700;
   c.lineCap = c.lineJoin = 'round';
+  // 밤 모드 색 (어두운 하늘 위에서 빛나는 크레파스)
+  const P = NIGHT
+    ? { trunkA: '#8A5A2E', trunkB: '#6E4423', trunkLine: '#C99A64', ground: '#EAF2FF', fill: '#1E5A3E', sA: '#3F9A5E', sB: '#5DBB78', line: '#A8F0B8', glow: 'rgba(150,255,180,.75)', star: '#FFE9A0', starS: '#FFD24A', starL: '#FFC23A' }
+    : { trunkA: '#A0703F', trunkB: '#8A5A2E', trunkLine: '#6E4423', ground: '#8FBF7F', fill: '#E3F0DC', sA: '#7CC17A', sB: '#5FAE6B', line: '#3F8A52', glow: null, star: '#FFF3C4', starS: '#F7CF4A', starL: '#E59B2E' };
+  const glowOn = (col, b) => { if (NIGHT) { c.shadowColor = col; c.shadowBlur = b; } };
+  const glowOff = () => { c.shadowColor = 'transparent'; c.shadowBlur = 0; };
   // 아이가 그린 듯한 선: 점을 잘게 나누고 천천히 출렁이게
   function wobblePts(pts, amp, closed) {
     const out = [], list = closed ? [...pts, pts[0]] : pts;
@@ -397,11 +464,11 @@ function renderTree() {
   }
   // 줄기
   const tw = g.hw * .13, trunk = [[g.cx - tw, g.base - Ht * .03], [g.cx + tw, g.base - Ht * .03], [g.cx + tw * 1.05, g.base + Ht * .11], [g.cx - tw * 1.05, g.base + Ht * .11]];
-  scribble(trunk, '#A0703F', u * 7, u * 6, .55, u * 6); scribble(trunk, '#8A5A2E', u * 11, u * 4, .4, u * 4);
-  stroke(wobblePts(trunk, u * 1.6, true), '#6E4423', u * 4.5, .85);
+  scribble(trunk, P.trunkA, u * 7, u * 6, .55, u * 6); scribble(trunk, P.trunkB, u * 11, u * 4, .4, u * 4);
+  stroke(wobblePts(trunk, u * 1.6, true), P.trunkLine, u * 4.5, .85);
   // 땅 (풀밭 한 줄)
   const ground = []; for (let x = g.cx - g.hw * .6; x <= g.cx + g.hw * .6; x += u * 18) ground.push([x, g.base + Ht * .11 + (R() - .5) * u * 4]);
-  stroke(wobblePts(ground, u * 1.5, false), '#8FBF7F', u * 5, .7);
+  stroke(wobblePts(ground, u * 1.5, false), P.ground, u * 5, .7);
   // 3단 삼각형 (아래부터) — 아이 그림처럼 뾰족한 지그재그 아래 끝
   const tiers = [[.52, 1, 1], [.26, .74, .8], [0, .46, .58]];
   tiers.forEach(([a, b, wf], i) => {
@@ -409,35 +476,51 @@ function renderTree() {
     const pts = [[g.cx + (R() - .5) * u * 6, ya], [g.cx + hw, yb]];
     const teeth = 5 + i * 2;
     for (let k = 1; k <= teeth; k++) { const x = g.cx + hw - 2 * hw * k / teeth; pts.push([x + hw / teeth, yb - Ht * .035 * (.6 + R() * .5)]); pts.push([x, yb + (R() - .5) * u * 6]); }
-    shape(pts); c.fillStyle = '#E3F0DC'; c.fill();
-    scribble(pts, '#7CC17A', u * 8, u * 7, .5, u * 10);
-    scribble(pts, '#5FAE6B', u * 15, u * 5, .35, u * 8);
-    stroke(wobblePts(pts, u * 2.2, true), '#3F8A52', u * 5, .85);
-    stroke(wobblePts(pts, u * 3, true), '#3F8A52', u * 2.2, .35);
+    shape(pts); c.fillStyle = P.fill; c.fill();
+    scribble(pts, P.sA, u * 8, u * 7, .5, u * 10);
+    scribble(pts, P.sB, u * 15, u * 5, .35, u * 8);
+    glowOn(P.glow, u * 22);
+    stroke(wobblePts(pts, u * 2.2, true), P.line, u * 5, .85);
+    stroke(wobblePts(pts, u * 3, true), P.line, u * 2.2, .35);
+    glowOff();
     // 반짝이 줄 (알록달록 지그재그)
     const zz = [], y0 = ya + (yb - ya) * .55, hw0 = hw * ((y0 - ya) / (yb - ya)) * .85;
     for (let k = 0; k <= 10; k++) zz.push([g.cx - hw0 + 2 * hw0 * k / 10, y0 + (k % 2 ? u * 9 : -u * 4) + (k / 10) * (yb - ya) * .18]);
-    stroke(wobblePts(zz, u * 1.2, false), ['#F2B84B', '#E97A7A', '#7EA8E8'][i], u * 4, .6);
+    glowOn('rgba(255,220,140,.8)', u * 12);
+    stroke(wobblePts(zz, u * 1.2, false), NIGHT ? ['#FFD36B', '#FF9A9A', '#A8C8FF'][i] : ['#F2B84B', '#E97A7A', '#7EA8E8'][i], u * 4, NIGHT ? .85 : .6);
+    glowOff();
   });
   // 콕콕 찍은 점 장식
   for (let k = 0; k < 26; k++) {
     const t = .1 + R() * .85, y = g.top + Ht * t, hwy = g.hw * t * .8, x = g.cx + (R() * 2 - 1) * hwy;
-    c.globalAlpha = .6; c.fillStyle = ['#E96B6B', '#F2C14E', '#6E9BE8', '#F29BC1', '#FFFFFF'][k % 5];
-    c.beginPath(); c.arc(x, y, u * (3 + R() * 3), 0, 6.283); c.fill();
+    const dc = NIGHT ? ['#FF8A8A', '#FFD86B', '#9CC2FF', '#FFB3D6', '#FFFFFF'][k % 5] : ['#E96B6B', '#F2C14E', '#6E9BE8', '#F29BC1', '#FFFFFF'][k % 5];
+    c.globalAlpha = NIGHT ? .95 : .6; c.fillStyle = dc; glowOn(dc, u * 14);
+    c.beginPath(); c.arc(x, y, u * (3 + R() * 3), 0, 6.283); c.fill(); glowOff();
   }
   c.globalAlpha = 1;
   // 큼직한 별
   const sr = Ht * .085, sy = g.top - sr * .35, star = [];
   for (let i = 0; i < 10; i++) { const r = (i % 2 ? sr * .5 : sr) * (.9 + R() * .2), an = -Math.PI / 2 + i * Math.PI / 5 + (R() - .5) * .08; star.push([g.cx + Math.cos(an) * r, sy + Math.sin(an) * r]); }
-  shape(star); c.fillStyle = '#FFF3C4'; c.fill();
-  scribble(star, '#F7CF4A', u * 6, u * 6, .7, u * 5);
-  stroke(wobblePts(star, u * 1.6, true), '#E59B2E', u * 4.5, .9);
+  if (NIGHT) {   // 별 뒤 큰 빛무리
+    const sg = c.createRadialGradient(g.cx, sy, 0, g.cx, sy, sr * 3.2);
+    sg.addColorStop(0, 'rgba(255,230,150,.55)'); sg.addColorStop(.4, 'rgba(255,210,110,.18)'); sg.addColorStop(1, 'rgba(255,210,110,0)');
+    c.fillStyle = sg; c.beginPath(); c.arc(g.cx, sy, sr * 3.2, 0, 6.283); c.fill();
+  }
+  glowOn('rgba(255,215,100,.95)', u * 30);
+  shape(star); c.fillStyle = P.star; c.fill();
+  glowOff();
+  scribble(star, P.starS, u * 6, u * 6, .7, u * 5);
+  glowOn('rgba(255,200,80,.9)', u * 10);
+  stroke(wobblePts(star, u * 1.6, true), P.starL, u * 4.5, .9);
+  glowOff();
   // 별 반짝 선
+  glowOn('rgba(255,215,100,.9)', u * 10);
   for (const an of [-2.6, -.55, 3.4]) stroke([[g.cx + Math.cos(an) * sr * 1.2, sy + Math.sin(an) * sr * 1.2], [g.cx + Math.cos(an) * sr * 1.5, sy + Math.sin(an) * sr * 1.5]], '#F2B84B', u * 3.5, .8);
   // 왼쪽 위 크레파스 글씨 "Merry Christmas"
   if (document.fonts && !document.fonts.check('40px "Gochi Hand"')) { document.fonts.load('40px "Gochi Hand"').then(() => { if (TREE) renderTree(); }).catch(() => {}); }
   const freeW = Math.max(120, g.cx - g.hw * .62 - W * .03);
-  const lines = [['Merry', '#D9534F'], ['Christmas', '#3F8A52']];
+  glowOff();
+  const lines = NIGHT ? [['Merry', '#FF7B7B'], ['Christmas', '#9BF0AE']] : [['Merry', '#D9534F'], ['Christmas', '#3F8A52']];
   let fs = Math.min(H * .11, freeW / 4.6);
   const lx = W * .03 + freeW * .5, ly = g.top + Ht * .2;
   lines.forEach(([txt, col], i) => crayonText(c, txt, lx + i * fs * .25, ly + i * fs * 1.05, fs * (i ? 1 : 1.12), col, -.12, R));
@@ -458,7 +541,9 @@ function crayonText(c, txt, x, y, fs, col, rot, R) {
     tc.beginPath(); tc.moveTo(k + (R() - .5) * 3, h + 2); tc.lineTo(k + h * .55 + (R() - .5) * 3, -2); tc.stroke();
   }
   m.globalCompositeOperation = 'source-in'; m.drawImage(tex, 0, 0);
-  c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha = .9; c.drawImage(off, -w / 2, -h / 2); c.restore(); c.globalAlpha = 1;
+  c.save(); c.translate(x, y); c.rotate(rot); c.globalAlpha = .9;
+  if (NIGHT) { c.shadowColor = col; c.shadowBlur = fs * .35; c.drawImage(off, -w / 2, -h / 2); c.shadowBlur = fs * .12; c.globalAlpha = 1; }
+  c.drawImage(off, -w / 2, -h / 2); c.restore(); c.globalAlpha = 1;
 }
 // 오너먼트 색: 크레파스 톤 (테두리 색, 안쪽 아주 옅은 색)
 const ORN = [['#D9534F', '#FBEDEC'], ['#E0A93B', '#FCF4E2'], ['#5B8DD6', '#EAF1FB'], ['#9B7BD4', '#F2EEFA'], ['#E57BA8', '#FCEEF4'], ['#4FA37A', '#E9F5EE'], ['#A9B1BC', '#F4F5F7']];
@@ -469,12 +554,19 @@ function drawOrnament(f, now, t, wiggle) {
   const jit = () => (R() - .5) * r * .05;
   ctx.save(); ctx.translate(f.x, f.y - r * 1.45); ctx.rotate(sw); ctx.translate(0, r * 1.45);
   // 매다는 실 (가지에서 내려옴)
-  ctx.strokeStyle = 'rgba(150,120,70,.55)'; ctx.lineWidth = Math.max(1, r * .035); ctx.lineCap = 'round';
+  ctx.strokeStyle = NIGHT ? 'rgba(255,220,150,.7)' : 'rgba(150,120,70,.55)'; ctx.lineWidth = Math.max(1, r * .035); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(jit(), -r * 1.45); ctx.quadraticCurveTo(r * .06, -r * 1.25, 0, -r * 1.08); ctx.stroke();
   // 은은한 그림자
-  ctx.fillStyle = 'rgba(40,60,45,.13)'; ctx.beginPath(); ctx.ellipse(r * .1, r * .16, r * 1.02, r * .98, 0, 0, 6.2832); ctx.fill();
+  if (NIGHT) {   // 밤: 오너먼트 둘레에 은은한 빛 (+ 막 붙었을 때 환하게 번짐)
+    const since = f.bloom ? (now - f.bloom) / 1000 : 9, b = since < 1.8 ? Math.pow(1 - since / 1.8, 2) : 0;
+    const tw = .85 + .15 * Math.sin(t * 1.7 + f.phase * 3), hr = r * (1.55 + b * 1.6);
+    const hg = ctx.createRadialGradient(0, 0, r * .8, 0, 0, hr);
+    hg.addColorStop(0, `rgba(255,236,170,${.42 * tw + b * .5})`); hg.addColorStop(1, 'rgba(255,220,140,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 0, hr, 0, 6.2832); ctx.fill();
+    if (b > 0) for (let j = 0; j < 8; j++) { const an = j / 8 * 6.283 + since * 1.5, rr = r * (1.1 + since * 1.1); sparkle(Math.cos(an) * rr, Math.sin(an) * rr, r * .22 * b + r * .05, b, j % 2 ? '#FFFFFF' : '#FFE08A'); }
+  } else { ctx.fillStyle = 'rgba(40,60,45,.13)'; ctx.beginPath(); ctx.ellipse(r * .1, r * .16, r * 1.02, r * .98, 0, 0, 6.2832); ctx.fill(); }
   // 몸통 (옅은 색) + 얼굴
-  ctx.fillStyle = fillC; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = NIGHT ? '#FFFFFF' : fillC; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill();
   ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r * .99, 0, 6.2832); ctx.clip();
   ctx.drawImage(f.frames[Math.floor(now / 170 + f.phase * 3) % FRAMES], -r * .9, -r * .86, r * 1.8, r * 1.8);
   // 아래쪽 살짝 그늘 → 동그랗게 부푼 느낌
@@ -588,7 +680,7 @@ function nextSpot(now) {
   if (spot || !queue.length) return;
   const f = queue.shift(), k = queue.length >= 3 ? .45 : 1;
   spot = { f, t0: now, T: { away: 700 * k, blob: 650 * k, line: 1700 * k, hold: 1500 * k, back: 1100 * k } };
-  pop(520);
+  sfx.arrive();
 }
 const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 const back = (t) => { t = Math.min(1, Math.max(0, t)); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
@@ -607,10 +699,10 @@ function spotState(now, S) {
 function bubble(cx, bottom, text, fs) {   // 얼굴 위 가운데, 꼬리는 아래로
   ctx.font = `700 ${fs}px "Noto Sans KR", sans-serif`;
   const w = ctx.measureText(text).width + fs * 1.2, h = fs * 1.8, x = cx - w / 2, y = bottom - h;
-  ctx.fillStyle = '#141418';
+  ctx.fillStyle = NIGHT ? '#FFFFFF' : '#141418';
   ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
   ctx.beginPath(); ctx.moveTo(cx - fs * .4, y + h - 1); ctx.lineTo(cx, y + h + fs * .5); ctx.lineTo(cx + fs * .4, y + h - 1); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(text, cx, y + h / 2 + 1);
+  ctx.fillStyle = NIGHT ? '#141418' : '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(text, cx, y + h / 2 + 1);
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -654,43 +746,199 @@ function frame(now) {
 }
 function drawSpot(now, st, S, cx, cy) {
   const f = spot.f, { e, a, b, l, h, z } = st;
-  if (e >= z) { f.arriving = false; f.x = cx; f.y = cy; f.s = faceSize() * f.scale; spot = null; return; }
+  if (e >= z) { f.arriving = false; f.x = cx; f.y = cy; f.s = faceSize() * f.scale; f.bloom = now; spot = null; sfx.attach(); return; }
   if (e < a) return;   // 아직 비켜서는 중
   if (e < h) {
     const nCol = f.order.filter((k) => !isLine(k.c)).reduce((n, k) => n + k.p.length, 0), nAll = f.order.reduce((n, k) => n + k.p.length, 0) || 1;
     const pb = Math.min(1, (e - a) / (b - a)), pl = Math.min(1, Math.max(0, (e - b) / (l - b)));
     const progress = (nCol * ease(pb) + (nAll - nCol) * ease(pl)) / nAll;
     const size = S * (nCol ? back(pb) : 1);
-    if (e > l) { ctx.drawImage(f.frames[Math.floor(now / 170) % FRAMES], cx - S / 2, cy - S / 2, S, S); }
+    if (NIGHT) spotBackdrop(cx, cy, S * .56 * Math.min(1, (e - a) / 250), now);
+    if (e > l) drawFace(ctx, f.strokes, { x: cx - S / 2, y: cy - S / 2, size: S, box: f.box, wobble: 6, seed: f.oseed + (Math.floor(now / 170) % FRAMES) * 7919 });
     else drawFace(ctx, f.order, { x: cx - size / 2, y: cy - size / 2, size, box: f.box, progress });
     const ta = Math.min(1, Math.max(0, (e - b - (l - b) * .5) / 300));
     if (ta > 0) {
       ctx.globalAlpha = ta;
       bubble(cx, cy - S * .5 - 8, f.msg || `안녕! 나는 ${f.name || '누군가'}`, Math.round(S * .075));
-      ctx.font = `900 ${Math.round(S * .085)}px "Noto Sans KR", sans-serif`; ctx.fillStyle = '#141418'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.fillText(f.name || '누군가', cx, cy + S * .52);
+      ctx.font = `900 ${Math.round(S * .085)}px "Noto Sans KR", sans-serif`; ctx.fillStyle = NIGHT ? '#FFFFFF' : '#141418'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(f.name || '누군가', cx, cy + S * (NIGHT ? .6 : .52));
       ctx.globalAlpha = 1;
     }
     return;
   }
   // ⑤ 그 자리에서 작아짐 → 주변 얼굴들이 다시 모여듦
   const p = ease((e - h) / (z - h)), s = S + (faceSize() * f.scale - S) * p;
+  if (NIGHT) spotBackdrop(cx, cy, s * .56, now);
   ctx.drawImage(f.frames[Math.floor(now / 170) % FRAMES], cx - s / 2, cy - s / 2, s, s);
 }
 
-/* ---------- 소리 ---------- */
-let sound = true, ac = null;
-function pop(f0) {
-  if (!sound) return;
-  try {
-    ac = ac || new AudioContext(); if (ac.state === 'suspended') return;
-    const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime;
-    o.type = 'sine'; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(f0 * 2.3, n + .14);
-    g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(.25, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + .35);
-    o.connect(g).connect(ac.destination); o.start(n); o.stop(n + .4);
-  } catch (e) {}
+// 밤 모드: 새 얼굴이 그려지는 동안 뒤에 빛나는 하얀 동그라미 (어두운 배경에서도 그림이 잘 보이게)
+function spotBackdrop(x, y, r, now) {
+  if (r <= 1) return;
+  const g = ctx.createRadialGradient(x, y, r * .9, x, y, r * 1.9);
+  g.addColorStop(0, 'rgba(255,236,170,.55)'); g.addColorStop(1, 'rgba(255,220,140,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.9, 0, 6.283); ctx.fill();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(now / 4000); ctx.globalAlpha = .09; ctx.fillStyle = '#FFE9A8';
+  for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r * 2.6, i * Math.PI / 6, i * Math.PI / 6 + .12); ctx.fill(); }
+  ctx.restore(); ctx.globalAlpha = 1;
+  ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
 }
-addEventListener('pointerdown', () => { try { ac = ac || new AudioContext(); ac.resume(); } catch (e) {} });
+
+/* ---------- 소리 (모두 브라우저에서 직접 만들어요 · 음원 파일 없음) ----------
+   새 얼굴: 썰매 방울 + 맑은 종소리 / 추첨: 똑딱 방울이 점점 느려짐 / 당첨: 빰빠밤 팡파르 + 종소리 폭포 */
+let sound = (() => { try { return localStorage.getItem('fw-sound') !== 'off'; } catch (e) { return true; } })(), ac = null, master = null;
+function audio() {
+  try {
+    if (!ac) {
+      ac = new AudioContext();
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .25;
+      master = ac.createGain(); master.gain.value = .9; master.connect(comp).connect(ac.destination);
+    }
+    return ac.state === 'running' ? ac : null;
+  } catch (e) { return null; }
+}
+// 종소리 한 번: 배음이 어긋난 맑은 금속 소리
+function bell(freq, at, vol = .3, dur = 1.6) {
+  const a = sound && audio(); if (!a) return; duck(); const n = a.currentTime + (at || 0);
+  for (const [m, v, d] of [[1, 1, 1], [2.01, .5, .7], [3.0, .28, .5], [4.17, .2, .35], [5.43, .12, .25]]) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = freq * m;
+    g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(vol * v, n + .005); g.gain.exponentialRampToValueAtTime(.0001, n + dur * d);
+    o.connect(g).connect(master); o.start(n); o.stop(n + dur * d + .05);
+  }
+}
+// 썰매 방울 "찰랑": 높은 금속성 짧은 소리를 여러 개 흩뿌림
+let noiseBuf = null;
+function jingle(at = 0, len = .5, vol = .22) {
+  const a = sound && audio(); if (!a) return;
+  if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * .3, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const n0 = a.currentTime + at, hits = Math.round(len * 26);
+  for (let i = 0; i < hits; i++) {
+    const n = n0 + (i / hits) * len + Math.random() * .02, v = vol * (.5 + Math.random() * .5) * (1 - i / hits * .5);
+    const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = 6000 + Math.random() * 4000; bp.Q.value = 6;
+    g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(v, n + .003); g.gain.exponentialRampToValueAtTime(.0001, n + .09);
+    src.connect(bp).connect(g).connect(master); src.start(n, Math.random() * .2); src.stop(n + .1);
+    if (i % 3 === 0) { const o = a.createOscillator(), og = a.createGain(); o.type = 'sine'; o.frequency.value = 2600 + Math.random() * 1800;
+      og.gain.setValueAtTime(.0001, n); og.gain.exponentialRampToValueAtTime(v * .35, n + .003); og.gain.exponentialRampToValueAtTime(.0001, n + .12);
+      o.connect(og).connect(master); o.start(n); o.stop(n + .14); }
+  }
+}
+// 금관 느낌 화음 (팡파르용)
+function brass(freqs, at, dur, vol = .12) {
+  const a = sound && audio(); if (!a) return; duck(3.5); const n = a.currentTime + at;
+  for (const f of freqs) for (const det of [-6, 6]) {
+    const o = a.createOscillator(), lp = a.createBiquadFilter(), g = a.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det;
+    lp.type = 'lowpass'; lp.Q.value = 1; lp.frequency.setValueAtTime(600, n); lp.frequency.exponentialRampToValueAtTime(3200, n + .06); lp.frequency.exponentialRampToValueAtTime(1500, n + dur);
+    g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(vol, n + .03); g.gain.setValueAtTime(vol * .8, n + dur * .7); g.gain.exponentialRampToValueAtTime(.0001, n + dur + .15);
+    o.connect(lp).connect(g).connect(master); o.start(n); o.stop(n + dur + .2);
+  }
+}
+const NOTE = (k) => 440 * Math.pow(2, (k - 69) / 12);   // MIDI 번호 → 주파수
+// 사용처별 소리
+const sfx = {
+  arrive() { jingle(0, .45, .16); bell(NOTE(84), .05, .18, 1.2); },                       // 새 얼굴이 나타날 때
+  attach() { bell(NOTE(88), 0, .22); bell(NOTE(91), .09, .2); bell(NOTE(96), .18, .22, 2); jingle(.05, .35, .12); },   // 트리에 매달릴 때
+  tick(k) { bell(NOTE([84, 88, 91, 88][k % 4]), 0, .16, .45); if (k % 2 === 0) jingle(0, .06, .1); },  // 추첨 불빛이 옮겨갈 때
+  stop() { bell(NOTE(96), 0, .3, 2); jingle(0, .6, .2); },                                 // 한 명 멈춤
+  fanfare() {                                                                            // 당첨 발표: 빰-빰-빰 빠~밤!
+    const C = [NOTE(60), NOTE(64), NOTE(67)], F = [NOTE(65), NOTE(69), NOTE(72)], G = [NOTE(67), NOTE(71), NOTE(74)], C2 = [NOTE(60), NOTE(64), NOTE(67), NOTE(72)];
+    brass(C, 0, .13); brass(C, .16, .13); brass(C, .32, .13); brass(F, .5, .3); brass(G, .82, .25); brass(C2, 1.1, 1.6, .14);
+    const top = [96, 91, 88, 84, 79, 84, 88, 91, 96, 100];   // 종소리 폭포
+    top.forEach((k, i) => bell(NOTE(k), 1.1 + i * .07, .2, 1.8));
+    jingle(0, .45, .16); jingle(1.1, 1.4, .26);
+  },
+};
+function pop() {}   // 예전 이름 (호환용)
+
+/* ---------- 배경음악: 오르골로 연주하는 캐럴 (옛날 곡이라 누구나 써도 되는 곡 + 직접 만든 곡) ---------- */
+// 음표: [MIDI 번호(0 = 쉼표), 박자]
+const SONGS = {
+  jingle: { bpm: 132, n: [[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],
+    [77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],[76,1],[74,1],[74,1],[76,1],[74,2],[79,2],
+    [76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],
+    [77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],[79,1],[79,1],[77,1],[74,1],[72,4]],
+    bass: [48,48,48,48,53,48,50,55,48,48,48,48,53,48,55,48], bar: 4 },
+  wish: { bpm: 112, n: [[67,1],[72,1],[72,.5],[74,.5],[72,.5],[71,.5],[69,1],[65,1],[69,1],[74,1],[74,.5],[76,.5],[74,.5],[72,.5],[71,1],[67,1],[67,1],
+    [76,1],[76,.5],[77,.5],[76,.5],[74,.5],[72,1],[69,1],[67,.5],[67,.5],[69,1],[74,1],[71,1],[72,3]],
+    bass: [0,48,53,50,55,48,53,55,48], bar: 3, pick: 1 },
+  silent: { bpm: 150, n: [[79,3],[81,1],[79,2],[76,6],[79,3],[81,1],[79,2],[76,6],[86,4],[86,2],[83,6],[84,4],[84,2],[79,6],
+    [81,4],[81,2],[84,3],[83,1],[81,2],[79,3],[81,1],[79,2],[76,6],[81,4],[81,2],[84,3],[83,1],[81,2],[79,3],[81,1],[79,2],[76,6],
+    [86,4],[86,2],[89,3],[86,1],[83,2],[84,6],[88,6],[84,3],[79,1],[76,2],[79,3],[77,1],[74,2],[72,12]],
+    bass: [48,48,48,48,55,55,48,48,53,53,48,48,53,53,48,48,55,55,48,48,48,55,48,48], bar: 6 },
+  snowwaltz: { bpm: 108, n: [[76,1],[79,1],[84,1],[83,2],[79,1],[81,1],[77,1],[74,1],[76,3],[72,1],[76,1],[79,1],[81,2],[79,1],[77,1],[76,1],[74,1],[72,3],
+    [76,1],[79,1],[84,1],[86,2],[84,1],[83,1],[81,1],[79,1],[81,3],[77,1],[76,1],[74,1],[79,2],[71,1],[72,3],[0,3]],
+    bass: [48,53,48,48,53,48,50,48,48,53,48,53,53,55,48,48], bar: 3 },
+  sunny: { bpm: 120, n: [[72,1],[76,1],[79,1],[76,1],[77,1],[81,1],[79,2],[76,1],[79,1],[84,1],[81,1],[79,3],[0,1],
+    [77,1],[76,1],[74,1],[76,1],[79,1],[76,1],[72,2],[74,1],[76,1],[74,1],[71,1],[72,3],[0,1]],
+    bass: [48,53,48,53,53,48,55,48], bar: 4 },
+};
+const PLAYLIST = { tree: ['jingle', 'wish', 'jingle', 'silent'], night: ['silent', 'jingle', 'silent', 'wish'], winter: ['snowwaltz', 'silent', 'snowwaltz'], plain: ['sunny', 'snowwaltz', 'sunny'] };
+let music = (() => { try { return localStorage.getItem('fw-music') !== 'off'; } catch (e) { return true; } })();
+let musGain = null, musBus = null, mus = null, musTimer = 0;
+const MUS_VOL = .55;
+function musicBus(a) {
+  if (musBus) return musBus;
+  musGain = a.createGain(); musGain.gain.value = 0;
+  // 살짝 울리는 메아리 → 오르골이 방 안에서 울리는 느낌
+  const dl = a.createDelay(), fb = a.createGain(), wet = a.createGain(); dl.delayTime.value = .32; fb.gain.value = .28; wet.gain.value = .3;
+  musBus = a.createGain(); musBus.connect(musGain); musBus.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(musGain);
+  musGain.connect(master); return musBus;
+}
+function boxNote(a, midi, at, vol, dur) {   // 오르골 한 음
+  const f = NOTE(midi), bus = musicBus(a);
+  for (const [m, v, d] of [[1, 1, 1], [2, .35, .55], [3.01, .12, .35], [5.9, .05, .15]]) {
+    const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f * m;
+    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(vol * v, at + .006); g.gain.exponentialRampToValueAtTime(.0001, at + dur * d);
+    o.connect(g).connect(bus); o.start(at); o.stop(at + dur * d + .05);
+  }
+}
+function musicTick() {
+  const a = audio(); if (!a || !music) return;
+  if (!mus || mus.theme !== THEME) {   // 모드가 바뀌면 그 모드의 곡으로
+    mus = { theme: THEME, list: PLAYLIST[THEME] || PLAYLIST.plain, si: 0, ni: 0, t: a.currentTime + .3, beat: 0 };
+  }
+  while (mus.t < a.currentTime + .6) {
+    const song = SONGS[mus.list[mus.si % mus.list.length]], spb = 60 / song.bpm;
+    if (mus.ni >= song.n.length) { mus.si++; mus.ni = 0; mus.beat = 0; mus.t += spb * 3; continue; }   // 곡 사이 잠깐 쉼
+    const [m, b] = song.n[mus.ni++], beatPos = mus.beat - (song.pick || 0);
+    if (m) boxNote(a, m, mus.t, .2, Math.min(2.4, .9 + b * spb));
+    // 마디 첫 박에 낮은 음 하나 (반주)
+    if (song.bass && beatPos >= 0 && Math.abs(beatPos / song.bar - Math.round(beatPos / song.bar)) < .001) {
+      const bn = song.bass[Math.round(beatPos / song.bar) % song.bass.length]; if (bn) boxNote(a, bn, mus.t, .14, 2.2);
+    }
+    mus.t += b * spb; mus.beat += b;
+  }
+}
+function musicLevel(v, sec = .8) { if (!musGain || !ac) return; const n = ac.currentTime; musGain.gain.cancelScheduledValues(n); musGain.gain.setValueAtTime(musGain.gain.value, n); musGain.gain.linearRampToValueAtTime(v, n + sec); }
+let duckUntil = 0;
+function duck(sec = 1.4) {   // 효과음이 날 때 음악을 잠깐 작게
+  if (!musGain || !music || !ac) return;
+  const n = ac.currentTime; duckUntil = Math.max(duckUntil, n + sec);
+  musGain.gain.cancelScheduledValues(n); musGain.gain.setValueAtTime(musGain.gain.value, n); musGain.gain.linearRampToValueAtTime(MUS_VOL * .25, n + .08);
+  musGain.gain.setValueAtTime(MUS_VOL * .25, duckUntil); musGain.gain.linearRampToValueAtTime(MUS_VOL, duckUntil + .8);
+}
+function startMusicLoop() {
+  if (musTimer) return;
+  musTimer = setInterval(musicTick, 120);
+}
+function setMusic(on) {
+  music = on; try { localStorage.setItem('fw-music', on ? 'on' : 'off'); } catch (e) {}
+  const a = audio();
+  if (on) { if (a) { try { ac.resume(); } catch (e) {} } mus = null; startMusicLoop(); if (a) { musicBus(a); musicLevel(MUS_VOL, 1.5); } }
+  else if (a) musicLevel(0, .6);
+  updateMusicUi();
+}
+function updateMusicUi() {
+  const running = ac && ac.state === 'running', b = $('musBtn');
+  if (b) { b.classList.toggle('off', !music); b.classList.toggle('wait', music && !running); b.title = !music ? '배경음악 켜기 (M)' : running ? '배경음악 끄기 (M)' : '화면을 한 번 누르면 음악이 시작돼요'; }
+  const h = $('musHost'); if (h) h.innerHTML = music ? '🎵 배경음악 켜짐<small>누르면 꺼져요 · M 키</small>' : '🔇 배경음악 꺼짐<small>누르면 켜져요 · M 키</small>';
+}
+function setSound(on) { sound = on; try { localStorage.setItem('fw-sound', on ? 'on' : 'off'); } catch (e) {} $('snd').textContent = on ? '켜짐' : '꺼짐'; const b = $('sndBtn'); if (b) b.innerHTML = on ? '🔔 효과음 켜짐<small>누르면 꺼져요</small>' : '🔕 효과음 꺼짐<small>누르면 켜져요</small>'; if (on) { audio(); try { ac && ac.resume(); } catch (e) {} } }
+// 브라우저는 화면을 한 번 누르거나 키를 눌러야 소리를 낼 수 있어요 → 첫 클릭에 음악 시작
+const unlockAudio = () => { const was = ac && ac.state === 'running'; audio(); try { ac && ac.resume().then(() => { if (!was && music) setMusic(true); updateMusicUi(); }); } catch (e) {} };
+addEventListener('pointerdown', unlockAudio); addEventListener('keydown', unlockAudio);
 
 /* ---------- 얼굴 추가 · 삭제 ---------- */
 function addFace(id, v, arriving) {
@@ -756,8 +1004,9 @@ addEventListener('keydown', (e) => {
   else if (k === '=' || k === '+') bump(1);
   else if (k === 'b') $('bigqr').hidden = !$('bigqr').hidden;
   else if (k === 's') snowOn = !snowOn;
-  else if (k === '1' || k === '2' || k === '3') setTheme(Object.keys(THEMES)[+k - 1]);
-  else if (k === 'm') { sound = !sound; $('snd').textContent = sound ? '켜짐' : '꺼짐'; }
+  else if (k >= '1' && k <= String(Object.keys(THEMES).length) && k.length === 1) setTheme(Object.keys(THEMES)[+k - 1]);
+  else if (k === 'm') setMusic(!music);
+  else if (k === 'n') setSound(!sound);
 });
 
 /* ---------- 선물 추첨 ---------- */
@@ -797,6 +1046,17 @@ function glow(f, now, strong) {
   g.addColorStop(0, strong ? 'rgba(255,224,120,.95)' : 'rgba(255,230,140,.8)'); g.addColorStop(.55, 'rgba(255,200,60,.35)'); g.addColorStop(1, 'rgba(255,200,60,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, r * 1.6 * pulse, 0, 6.283); ctx.fill();
 }
+// 당첨 순간: 빛줄기가 확 퍼지고 반짝이가 튀어나감
+function burst(x, y, s, e, now) {
+  e = Math.max(0, e); const k = Math.min(1, e / .35), fade = 1 - Math.min(1, Math.max(0, (e - .5) / .6)) * .5;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(now / 1500);
+  const R = s * (1 + k * 2.2), g = ctx.createRadialGradient(0, 0, s * .3, 0, 0, R);
+  g.addColorStop(0, `rgba(255,240,180,${.75 * fade})`); g.addColorStop(1, 'rgba(255,210,100,0)');
+  ctx.fillStyle = g;
+  for (let i = 0; i < 16; i++) { const a0 = i * Math.PI / 8; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R * (i % 2 ? .75 : 1), a0, a0 + .14); ctx.fill(); }
+  ctx.restore();
+  for (let j = 0; j < 12; j++) { const an = j / 12 * 6.283, rr = s * (.7 + Math.min(e, 1.2) * 1.4); sparkle(x + Math.cos(an) * rr, y + Math.sin(an) * rr, s * .09 * fade, fade, j % 2 ? '#FFFFFF' : '#FFE08A'); }
+}
 function drawFaceAt(f, now, t, big = 1) {
   if (big !== 1) { const s0 = f.s; f.s *= big; drawFaceAt(f, now, t); f.s = s0; return; }
   if (TREE) drawOrnament(f, now, t, 0);
@@ -809,18 +1069,19 @@ function sparkle(x, y, r, a, col) {   // 반짝이는 네 갈래 별
 }
 function drawLottery(now, t) {
   // 주변을 살짝 어둡게
-  ctx.fillStyle = lot.phase === 'reveal' ? 'rgba(20,24,32,.72)' : 'rgba(255,255,255,.45)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = lot.phase === 'reveal' ? (NIGHT ? 'rgba(4,8,22,.78)' : 'rgba(20,24,32,.72)') : (NIGHT ? 'rgba(4,8,22,.5)' : 'rgba(255,255,255,.45)'); ctx.fillRect(0, 0, W, H);
   if (lot.phase === 'spin') {
     for (const f of lot.found) { glow(f, now, true); drawFaceAt(f, now, t, 1.3); }
     const { k, f } = lotIndex(now);
-    if (k !== lot.lastK) { lot.lastK = k; pop(k >= lot.steps ? 880 : 620 + (k % 3) * 60); }
+    if (k !== lot.lastK) { lot.lastK = k; if (k >= lot.steps) sfx.stop(); else sfx.tick(k); }
     // 꼬리처럼 따라오는 앞 전구 두 개
     for (let j = 2; j >= 1; j--) { const pf = lot.order[(lot.start + k - j + lot.order.length * 9) % lot.order.length]; ctx.globalAlpha = .35 / j; glow(pf, now, false); ctx.globalAlpha = 1; }
+    if (k >= lot.steps) burst(f.x, f.y, f.s * (TREE ? f.osz : 1), (now - lot.t0 - lot.times[lot.steps]) / 1000, now);
     glow(f, now, k >= lot.steps); drawFaceAt(f, now, t, k >= lot.steps ? 1.35 + Math.sin(now / 120) * .05 : 1.22);
     if (k >= lot.steps && now - lot.t0 > lot.times[lot.steps] + 900) {
       lot.found.push(f); lot.round++;
       if (lot.round < lot.winners.length) nextRound(now);
-      else { lot.phase = 'reveal'; lot.t0 = now; document.body.classList.add('lotto'); for (const w of lot.winners) wonIds.add(w.id); pop(660); setTimeout(() => pop(990), 140); setTimeout(() => pop(1320), 280); }
+      else { lot.phase = 'reveal'; lot.t0 = now; document.body.classList.add('lotto'); for (const w of lot.winners) wonIds.add(w.id); sfx.fanfare(); }
     }
     return;
   }
@@ -841,7 +1102,7 @@ function drawLottery(now, t) {
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, size / 2, 0, 6.283); ctx.fill();
     ctx.lineWidth = size * .04; ctx.strokeStyle = '#F2C14E'; ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.arc(0, 0, size / 2 * .96, 0, 6.283); ctx.clip();
-    ctx.drawImage(f.frames[Math.floor(now / 170) % FRAMES], -size * .44, -size * .44, size * .88, size * .88); ctx.restore();
+    drawFace(ctx, f.strokes, { x: -size * .44, y: -size * .44, size: size * .88, box: f.box, wobble: 6, seed: f.oseed + (Math.floor(now / 170) % FRAMES) * 7919 }); ctx.restore();
     ctx.restore();
     ctx.globalAlpha = k; ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(Math.min(size * .2, H * .07))}px "Noto Sans KR", sans-serif`;
     ctx.fillText(f.name || '누군가', x, y + size * .5 + H * .06);
@@ -903,7 +1164,7 @@ $('qrReset').onclick = (e) => { e.stopPropagation(); qrPos = null; applyQrPos();
   // 카드를 끌면 옮겨지고, 그냥 누르면(움직이지 않으면) QR이 크게 열려요
   let drag = null;
   $('qrcard').addEventListener('pointerdown', (e) => {
-    if (e.target.closest('#qrEdit') || e.target.closest('#hostBtn')) return;
+    if (e.target.closest('#qrEdit') || e.target.closest('#hostBtn') || e.target.closest('#musBtn')) return;
     const r = $('qrcard').getBoundingClientRect();
     drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, moved: false, onQr: e.target.id === 'qr' };
     $('qrcard').setPointerCapture(e.pointerId); e.preventDefault();
@@ -944,6 +1205,10 @@ for (const [k, T] of Object.entries(THEMES)) {
   $('themeBtns').appendChild(b);
 }
 $('hostClose').onclick = () => { $('host').hidden = true; };
+$('sndBtn').onclick = () => setSound(!sound); setSound(sound);
+$('musHost').onclick = () => setMusic(!music);
+$('musBtn').onclick = (e) => { e.stopPropagation(); setMusic(!music); };
+updateMusicUi(); startMusicLoop();
 $('host').addEventListener('click', (e) => { if (e.target === $('host')) $('host').hidden = true; });
 $('hostForm').addEventListener('submit', (e) => {
   e.preventDefault();
